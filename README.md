@@ -12,7 +12,7 @@ Share a code, the other person sees your screen, takes control, chats and talks 
 2. The person who needs help reads out **their code** (like `K7M-4QX-29P`).
 3. The helper types it in **Remote control** and clicks **Connect**.
 4. On the helped PC a prompt asks **"Bob wants to connect"**: *Deny*, *View only* or *Allow control*.
-   (Or the helper types the PC's password, if one is set.)
+   (Or the helper types the PC's PIN, if one is set.)
 5. While connected, the helped PC always shows:
    - a **red bar at the top** saying who is connected, with *Mic*, *Control on/off* and *End*;
    - a **chat box at the bottom right**. Because it's on that screen, both people see it.
@@ -23,8 +23,8 @@ Share a code, the other person sees your screen, takes control, chats and talks 
 - Screen streaming (choose a screen when there are several; *Sharp / Balanced / Fast* quality)
 - Mouse, wheel and keyboard control. Keys are sent by position, so different keyboard layouts on the two PCs still work
 - Text chat and two-way voice
-- Access: *Ask me every time*, *Password or ask me*, or *Password only* (for your own unattended PC)
-- Wrong passwords lock the PC for 1 minute after 5 tries, doubling each time
+- Access: *Ask me every time*, *PIN or ask me*, or *PIN only* (for your own unattended PC)
+- Wrong PINs (6 to 12 digits) lock the PC for 1 minute after 5 tries, doubling each time
 - Someone who is denied three times gets no more prompts for 10 minutes
 - The helped PC can switch to view-only or end the session at any moment
 - **Emergency end key**: choose two keys (e.g. Ctrl + F12) in *Security*. Pressing them on the helped PC ends every session at once,
@@ -45,8 +45,8 @@ carriers and office networks do), RDPez says it can't connect instead of routing
 ## Security model
 
 - **The code is an address, not a key.** Knowing a code lets someone *ask*. Getting in still needs a click on *Allow* at
-  that PC, or its password.
-- The password is stored as PBKDF2-SHA256 (310,000 rounds). It's checked on the helped PC itself, after the
+  that PC, or its PIN.
+- The PIN is stored as PBKDF2-SHA256 (310,000 rounds). It's checked on the helped PC itself, after the
   encrypted connection is up, and is never sent to any relay.
 - Want a fresh code? *New code* invalidates the old one and disconnects everyone.
 - The pages inside the app have no Node.js access (context isolation, sandbox, strict CSP). Every request from the
@@ -74,7 +74,7 @@ npx electron-builder --win --x64   # dist/RDPez-Setup-*.exe and RDPez-Portable-*
 ```
 
 `test/e2e.py` starts two real RDPez instances on a virtual screen. They find each other through the public relays and
-it checks password, Allow/View only/Deny, picture, input (logged on Linux, since input injection is Windows-only),
+it checks PIN, Allow/View only/Deny, picture, input (logged on Linux, since input injection is Windows-only),
 chat, voice, view-only and End:
 
 ```sh

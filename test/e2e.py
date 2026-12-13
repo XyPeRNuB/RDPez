@@ -14,7 +14,7 @@ APP = os.path.dirname(HERE)
 ELECTRON = os.path.join(APP, 'node_modules', 'electron', 'dist', 'electron')
 SHOTS = os.environ.get('SHOTS', os.path.join(APP, '.test-shots'))
 ALPHA = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
-PASSWORD = 'correct-horse-9'
+PASSWORD = '482915'
 
 def code():
     return ''.join(secrets.choice(ALPHA) for _ in range(9))
@@ -34,6 +34,13 @@ def until(pg, expr, timeout=10000):
             if 'Target' in str(e) or 'closed' in str(e): raise
         if time.time() > end: raise AssertionError('timed out waiting for: ' + expr)
         pg.wait_for_timeout(200)
+
+def click_closes(pg, sel):
+    # the button closes its own window; Playwright may report that as the target closing
+    try:
+        pg.click(sel, no_wait_after=True)
+    except Exception as e:
+        if 'closed' not in str(e): raise
 
 def step(msg):
     print(f'[{time.strftime("%H:%M:%S")}] {msg}', flush=True)
@@ -92,6 +99,9 @@ def main():
             step(f'A shows its code {shown}: {homeA.text_content("#netText")}')
             homeA.screenshot(path=f'{SHOTS}/home.png')
             homeA.click('.nav[data-page=security]'); homeA.wait_for_timeout(400)
+            homeA.fill('#pw', '12ab')
+            assert homeA.input_value('#pw') == '12', 'PIN box must take digits only'
+            homeA.fill('#pw', '')
             homeA.click('#panicChange')
             homeA.keyboard.press('Control+F11')
             until(homeA, "document.getElementById('panicMsg').textContent.startsWith('Saved')")
@@ -111,10 +121,10 @@ def main():
             assert 'Bob' in ask.text_content('#name')
             step(f'A is asking: "{ask.text_content("h1")}" {ask.text_content("#ip")}')
             ask.screenshot(path=f'{SHOTS}/ask.png')
-            viewer.fill('#pw', 'wrong-password')
+            viewer.fill('#pw', '000000')
             viewer.click('#pwForm button')
             until(viewer, "document.getElementById('pwMsg').textContent.includes('did not work')", 15000)
-            step('wrong password refused')
+            step('wrong PIN refused')
             viewer.fill('#pw', PASSWORD)
             viewer.click('#pwForm button')
             viewer.wait_for_selector('#bar:not([hidden])', timeout=20000)
@@ -195,7 +205,7 @@ def main():
             homeB.click('#recent button:has-text("Connect")')
             viewer = page(B, 'viewer.html')
             ask = page(A, 'ask.html', timeout=60)
-            ask.click('#view')
+            click_closes(ask, '#view')
             gone(A, 'ask.html')
             viewer.wait_for_selector('#bar:not([hidden])', timeout=20000)
             assert viewer.text_content('#ctlChip') == 'View only'
@@ -216,7 +226,7 @@ def main():
             # --- Deny ---
             homeB.click('#recent button:has-text("Connect")')
             viewer = page(B, 'viewer.html')
-            page(A, 'ask.html', timeout=60).click('#deny')
+            click_closes(page(A, 'ask.html', timeout=60), '#deny')
             until(viewer, "document.getElementById('text').textContent.includes('said no')", 10000)
             step('Deny works')
             viewer.screenshot(path=f'{SHOTS}/denied.png')

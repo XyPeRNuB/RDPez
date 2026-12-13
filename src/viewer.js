@@ -79,6 +79,7 @@
     $('askBtn').hidden = !canAsk || keepWaiting;
     $('pw').value = ''; $('pw').focus();
   }
+  $('pw').addEventListener('input', () => { $('pw').value = $('pw').value.replace(/\D/g, '').slice(0, 12); });
   $('pwForm').onsubmit = (e) => { e.preventDefault(); const pw = $('pw').value; if (!pw) return; $('pwMsg').textContent = ''; hello(pw); };
   $('askBtn').onclick = () => { $('pwForm').hidden = true; $('askBtn').hidden = true; status('Waiting for them', 'They need to click Allow on their computer.', true); hello(''); };
   $('cancelBtn').onclick = () => window.close();
@@ -87,10 +88,10 @@
     switch (m.t) {
       case 'auth':
         if (m.reason === 'bad-password' || m.reason === 'locked') {
-          if (!m.waiting) status('Wrong password', '', false);
-          showPassword(m.reason === 'locked' ? 'Too many wrong passwords. Wait a minute.' : 'That password did not work.', m.canAsk, m.waiting);
+          if (!m.waiting) status('Wrong PIN', '', false);
+          showPassword(m.reason === 'locked' ? 'Too many wrong PINs. Wait a minute.' : 'That PIN did not work.', m.canAsk, m.waiting);
         } else if (m.reason === 'need-password') {
-          status('Password needed', 'This computer only lets people in with its password.', false);
+          status('PIN needed', 'This computer only lets people in with its PIN.', false);
           showPassword('', false);
         } else {
           finish(m.reason === 'timeout' ? 'Nobody answered on their computer.' : 'They said no.');
@@ -109,7 +110,7 @@
   setTimeout(function watch() {
     if (ended || inSession) return;
     if (dc && dc.readyState === 'open' && !sentPassword && $('pwForm').hidden && $('title').textContent === 'Connected') {
-      origStatus('Waiting for them', 'They need to click Allow on their computer — or type their password.', true);
+      origStatus('Waiting for them', 'They need to click Allow on their computer, or you can type their PIN.', true);
       $('pwForm').hidden = false; $('askBtn').hidden = true;
     }
     setTimeout(watch, 500);

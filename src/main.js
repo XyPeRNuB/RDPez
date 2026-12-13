@@ -1,6 +1,6 @@
 'use strict';
 // RDPez main process. One app, two roles:
-//   * this PC can be controlled: it has a code, asks "Allow?" (or checks a password),
+//   * this PC can be controlled: it has a code, asks "Allow?" (or checks its PIN),
 //     shows the always-visible "connected" bar and the chat popup, and turns the other
 //     person's input into real mouse/keyboard input;
 //   * this PC can control another: type their code in "Remote control", a viewer window opens.
@@ -226,7 +226,7 @@ function ask(req) {
 async function hello(sid, info) {
   const s = sessions.get(sid);
   const pw = typeof info.password === 'string' ? info.password.slice(0, 200) : '';
-  // they typed the password while the Allow prompt is still up: a right one answers it
+  // they typed the PIN while the Allow prompt is still up: a right one answers it
   if (s && s.state === 'asking' && pw && cfg.password && cfg.access !== 'ask') {
     if (locked()) return { ok: false, reason: 'locked', canAsk: true, waiting: true };
     if (!checkPassword(pw)) { failedPassword(); return { ok: false, reason: locked() ? 'locked' : 'bad-password', canAsk: true, waiting: true }; }
@@ -377,7 +377,7 @@ ipcMain.handle('settings', (e, ch) => {
   if ('password' in ch) {
     if (ch.password === null) cfg.password = null;
     else if (typeof ch.password === 'string') {
-      if (ch.password.length < 8) return { error: 'Use at least 8 characters.' };
+      if (!/^\d{6,12}$/.test(ch.password)) return { error: 'A PIN is 6 to 12 digits.' };
       cfg.password = hashPassword(ch.password);
     }
   }

@@ -82,18 +82,18 @@
         <label class="choice"><input type="radio" name="access" value="ask">
           <i data-icon="user-round"></i><b>Ask me every time</b><small>Someone at this PC clicks Allow.</small></label>
         <label class="choice"><input type="radio" name="access" value="both">
-          <i data-icon="shield-check"></i><b>Password, or ask me</b><small>The password lets them straight in. Otherwise you're asked.</small></label>
+          <i data-icon="shield-check"></i><b>PIN, or ask me</b><small>The PIN lets them straight in. Otherwise you're asked.</small></label>
         <label class="choice"><input type="radio" name="access" value="password">
-          <i data-icon="lock"></i><b>Password only</b><small>For your own PC when nobody is at it.</small></label>
+          <i data-icon="lock"></i><b>PIN only</b><small>For your own PC when nobody is at it.</small></label>
       </div>
 
       <div class="card setting">
         <div class="set-row">
           <div class="set-ico"><i data-icon="lock"></i></div>
-          <div class="grow"><b>Password</b><small id="pwState">Not set</small></div>
+          <div class="grow"><b>PIN</b><small id="pwState">Not set</small></div>
         </div>
         <form id="pwForm" class="pw">
-          <input id="pw" type="password" placeholder="New password (8+ characters)" autocomplete="new-password">
+          <input id="pw" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="New PIN (6 to 12 digits)" autocomplete="off">
           <button type="submit" class="primary">Save</button>
           <button type="button" id="pwClear" class="ghost" hidden>Remove</button>
         </form>

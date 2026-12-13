@@ -3,7 +3,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let st = null;
-  const ACCESS = { ask: 'Ask me every time', both: 'Password, or ask me', password: 'Password only' };
+  const ACCESS = { ask: 'Ask me every time', both: 'PIN, or ask me', password: 'PIN only' };
 
   // pages
   function go(page) {
@@ -27,7 +27,7 @@
     st = s;
     renderCode(s.code);
     for (const r of document.querySelectorAll('input[name=access]')) r.checked = r.value === s.access;
-    $('accessText').textContent = ACCESS[s.access] + (s.access !== 'ask' && !s.hasPassword ? ' (no password set yet)' : '');
+    $('accessText').textContent = ACCESS[s.access] + (s.access !== 'ask' && !s.hasPassword ? ' (no PIN set yet)' : '');
     $('allowControl').checked = s.allowControl;
     renderPanic(s);
     $('autostart').checked = s.autostart;
@@ -137,14 +137,15 @@
   $('allowControl').onchange = (e) => save({ allowControl: e.target.checked });
   $('autostart').onchange = (e) => save({ autostart: e.target.checked });
   $('myName').onchange = (e) => save({ name: e.target.value });
+  $('pw').addEventListener('input', () => { $('pw').value = $('pw').value.replace(/\D/g, '').slice(0, 12); });
   $('pwForm').onsubmit = async (e) => {
     e.preventDefault();
     const r = await save({ password: $('pw').value });
     $('pwMsg').className = 'msg' + (r.error ? '' : ' good');
-    $('pwMsg').textContent = r.error || 'Password saved.';
+    $('pwMsg').textContent = r.error || 'PIN saved.';
     if (!r.error) $('pw').value = '';
   };
-  $('pwClear').onclick = async () => { await save({ password: null }); $('pwMsg').className = 'msg good'; $('pwMsg').textContent = 'Password removed.'; };
+  $('pwClear').onclick = async () => { await save({ password: null }); $('pwMsg').className = 'msg good'; $('pwMsg').textContent = 'PIN removed.'; };
 
   const codeIn = $('theirCode');
   codeIn.addEventListener('input', () => {

@@ -20,8 +20,8 @@
     <p id="text" class="muted"></p>
     <div class="steps" id="steps"><span class="s" data-s="find">Find</span><span class="s" data-s="link">Connect</span><span class="s" data-s="ok">Access</span></div>
     <form id="pwForm" hidden>
-      <div class="pwfield"><i data-icon="lock"></i><input id="pw" type="password" placeholder="Their RDPez password" autocomplete="off"></div>
-      <button class="primary" type="submit">Use password</button>
+      <div class="pwfield"><i data-icon="lock"></i><input id="pw" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="Their PIN" autocomplete="off"></div>
+      <button class="primary" type="submit">Use PIN</button>
     </form>
     <p id="pwMsg" class="msg" role="alert"></p>
     <div class="row">
