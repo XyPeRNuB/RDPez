@@ -46,11 +46,10 @@
       case 'hello': {
         if (p.ok) return;
         const ip = await remoteAddress(p.pc);
-        const r = await rdpez.invoke('hello', p.sid, { name: m.name, password: m.password, ip });
-        if (r.pending) return;
+        const r = await rdpez.invoke('hello', p.sid, { name: m.name, ip });
         if (!r.ok) {
-          sendDc(p, { t: 'auth', reason: r.reason, canAsk: !!r.canAsk, waiting: !!r.waiting });
-          if (['denied', 'timeout', 'gone'].includes(r.reason)) setTimeout(() => close(p.sid), 1500);
+          sendDc(p, { t: 'auth', reason: r.reason });
+          setTimeout(() => close(p.sid), 1500);
           return;
         }
         p.ok = true; clearTimeout(p.giveUp);

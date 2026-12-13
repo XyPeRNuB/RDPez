@@ -19,7 +19,7 @@
 <div class="shell">
   <nav class="side">
     <button class="nav active" data-page="home" title="Home"><i data-icon="house"></i><span>Home</span></button>
-    <button class="nav" data-page="security" title="Security"><i data-icon="shield"></i><span>Security</span></button>
+    <button class="nav" data-page="security" title="Settings"><i data-icon="settings"></i><span>Settings</span></button>
     <button class="nav" data-page="about" title="About"><i data-icon="info"></i><span>About</span></button>
   </nav>
 
@@ -35,70 +35,42 @@
         <article class="card hero">
           <div class="card-head">
             <div class="badge-ico"><i data-icon="monitor"></i></div>
-            <div><h2>This computer</h2><p>Give this code to the person who will help you.</p></div>
+            <div><h2>Let someone in</h2><p>Share this code. You'll still click Allow before they see anything.</p></div>
           </div>
-          <div class="code" id="myCode" aria-label="Your code"></div>
+          <div class="code" id="myCode" aria-label="Your one-time code"></div>
           <div class="row">
             <button id="copyBtn" class="primary grow"><i data-icon="copy"></i><span>Copy code</span></button>
-            <button id="newCodeBtn" class="icon-btn" title="Make a new code (the old one stops working)"><i data-icon="refresh-cw"></i></button>
+            <button id="newCodeBtn" class="icon-btn" title="New code (this one stops working)" aria-label="New code"><i data-icon="refresh-cw"></i></button>
           </div>
-          <button class="access-line" id="accessLine" data-goto="security">
-            <i data-icon="shield-check"></i><span id="accessText">Ask me every time</span><i data-icon="chevron-right"></i>
-          </button>
+          <p class="once"><i data-icon="shield-check"></i>Works for one session. You get a new code after it ends.</p>
         </article>
 
         <article class="card remote">
           <div class="card-head">
             <div class="badge-ico alt"><i data-icon="mouse-pointer-2"></i></div>
-            <div><h2>Remote control</h2><p>Type the other person's code to see and control their computer.</p></div>
+            <div><h2>Remote control</h2><p>Paste the code the other person shared to see and control their computer.</p></div>
           </div>
           <form id="connectForm">
             <label class="codefield">
-              <input id="theirCode" placeholder="ABC-DEF-GHJ" maxlength="11" autocomplete="off" spellcheck="false" aria-label="Their code">
+              <input id="theirCode" placeholder="xxxx-xxxx-xxxx-xxxx" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Their code">
             </label>
             <button class="primary big" type="submit"><span>Connect</span><i data-icon="arrow-right"></i></button>
           </form>
           <p id="connectMsg" class="msg" role="alert"></p>
-          <div id="recentWrap" hidden>
-            <h3>Recent</h3>
-            <ul id="recent" class="recent"></ul>
-          </div>
         </article>
       </div>
 
       <ol class="how">
-        <li><span class="n">1</span><div><b>Share your code</b><small>Send it to the person helping you.</small></div></li>
-        <li><span class="n">2</span><div><b>They connect</b><small>They type it in their Remote control box.</small></div></li>
+        <li><span class="n">1</span><div><b>Share your code</b><small>Copy it and send it to the other person.</small></div></li>
+        <li><span class="n">2</span><div><b>They paste it</b><small>In their Remote control box, then Connect.</small></div></li>
         <li><span class="n">3</span><div><b>You decide</b><small>Allow, view only, or deny. End any time.</small></div></li>
       </ol>
     </section>
 
     <!-- SECURITY -->
     <section class="page" id="page-security" hidden>
-      <h1>Security</h1>
-      <p class="sub">Choose how people get into this computer.</p>
-
-      <div class="choices">
-        <label class="choice"><input type="radio" name="access" value="ask">
-          <i data-icon="user-round"></i><b>Ask me every time</b><small>Someone at this PC clicks Allow.</small></label>
-        <label class="choice"><input type="radio" name="access" value="both">
-          <i data-icon="shield-check"></i><b>PIN, or ask me</b><small>The PIN lets them straight in. Otherwise you're asked.</small></label>
-        <label class="choice"><input type="radio" name="access" value="password">
-          <i data-icon="lock"></i><b>PIN only</b><small>For your own PC when nobody is at it.</small></label>
-      </div>
-
-      <div class="card setting">
-        <div class="set-row">
-          <div class="set-ico"><i data-icon="lock"></i></div>
-          <div class="grow"><b>PIN</b><small id="pwState">Not set</small></div>
-        </div>
-        <form id="pwForm" class="pw">
-          <input id="pw" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" placeholder="New PIN (6 to 12 digits)" autocomplete="off">
-          <button type="submit" class="primary">Save</button>
-          <button type="button" id="pwClear" class="ghost" hidden>Remove</button>
-        </form>
-        <p id="pwMsg" class="msg"></p>
-      </div>
+      <h1>Settings</h1>
+      <p class="sub">Nobody gets in without you clicking Allow. Each code works for one session only.</p>
 
       <div class="card setting panic" id="panicCard">
         <div class="set-row">

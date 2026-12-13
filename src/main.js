@@ -1,6 +1,6 @@
 'use strict';
 // RDPez main process. One app, two roles:
-//   * this PC can be controlled: it has a code, asks "Allow?" (or checks its PIN),
+//   * this PC can be controlled: it shows a one-time code, asks "Allow?",
 //     shows the always-visible "connected" bar and the chat popup, and turns the other
 //     person's input into real mouse/keyboard input;
 //   * this PC can control another: type their code in "Remote control", a viewer window opens.
@@ -25,13 +25,12 @@ const ICON = path.join(ASSETS, 'icon.png');
 
 // ---------------- settings ----------------
 const CFG_FILE = () => path.join(app.getPath('userData'), 'config.json');
-const DEFAULTS = { code: '', name: os.userInfo().username || os.hostname(), access: 'both', password: null,
-  allowControl: true, autostart: false, recent: [], panicOn: true, panicKey: 'Control+F12' };
+const DEFAULTS = { name: os.userInfo().username || os.hostname(), allowControl: true, autostart: false,
+  panicOn: true, panicKey: 'Control+F12' };
 let cfg = { ...DEFAULTS };
 function loadCfg() {
   try { cfg = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(CFG_FILE(), 'utf8')) }; } catch { /* first run */ }
-  if (!['ask', 'both', 'password'].includes(cfg.access)) cfg.access = 'both';
-  if (!cleanCode(cfg.code)) { cfg.code = newCode(); saveCfg(); }
+  for (const k of ['code', 'access', 'password', 'recent']) delete cfg[k];   // from older versions
 }
 function saveCfg() {
   fs.mkdirSync(path.dirname(CFG_FILE()), { recursive: true });
@@ -40,24 +39,17 @@ function saveCfg() {
   fs.renameSync(tmp, CFG_FILE());
 }
 
-// ---------------- password ----------------
-const PBKDF2_ITER = 310000;
-function hashPassword(pw) {
-  const salt = crypto.randomBytes(16);
-  return { salt: salt.toString('base64'), hash: crypto.pbkdf2Sync(pw, salt, PBKDF2_ITER, 32, 'sha256').toString('base64'), iter: PBKDF2_ITER };
+// ---------------- one-time code ----------------
+// A fresh code at every start and after every session, so a shared code works once.
+let myCode = newCode();
+function rotateCode() {
+  rz.unlisten(myCode);
+  myCode = newCode();
+  rz.listen(myCode);
+  sendTo(mainWin, 'state', publicState());
+  updateTray();
 }
-function checkPassword(pw) {
-  if (!cfg.password || typeof pw !== 'string' || !pw) return false;
-  const p = cfg.password;
-  const got = crypto.pbkdf2Sync(pw, Buffer.from(p.salt, 'base64'), p.iter || PBKDF2_ITER, 32, 'sha256');
-  return crypto.timingSafeEqual(got, Buffer.from(p.hash, 'base64'));
-}
-// 5 wrong passwords in a row: locked for 1 minute, doubling each time (max 1 hour)
-const lock = { fails: 0, until: 0, level: 0 };
-const locked = () => Date.now() < lock.until;
-function failedPassword() {
-  if (++lock.fails >= 5) { lock.fails = 0; lock.until = Date.now() + Math.min(3600e3, 60e3 * 2 ** lock.level++); }
-}
+
 // someone keeps asking and is told no 3 times: no more prompts from that address for 10 minutes
 const denies = new Map();
 const recentlyDenied = (ip) => { const d = denies.get(ip); return d && d.n >= 3 && Date.now() - d.t < 600e3; };
@@ -115,10 +107,10 @@ function createTray() {
 function updateTray() {
   if (!tray) return;
   const n = [...sessions.values()].filter((s) => s.state === 'ok').length;
-  tray.setToolTip(`RDPez · your code ${showCode(cfg.code)}` + (n ? ` · ${n} connected` : ''));
+  tray.setToolTip(`RDPez · code ${showCode(myCode)}` + (n ? ` · ${n} connected` : ''));
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Open RDPez', click: showMain },
-    { label: `Copy my code  ${showCode(cfg.code)}`, click: () => clipboard.writeText(showCode(cfg.code)) },
+    { label: `Copy my code  ${showCode(myCode)}`, click: () => clipboard.writeText(showCode(myCode)) },
     { type: 'separator' },
     { label: 'Disconnect everyone', enabled: n > 0, click: () => kickAll() },
     { type: 'separator' },
@@ -186,8 +178,11 @@ function syncPanic(active) {
   else if (want) console.warn('could not register the emergency end key', want);
 }
 
+let wasActive = false;
 function pushState() {
   const list = activeList();
+  if (wasActive && !list.length) setImmediate(rotateCode);   // that session's code is used up
+  wasActive = list.length > 0;
   syncPanic(list.length > 0);
   const st = { sessions: list, mic: micOn, allowControl: cfg.allowControl, panic: cfg.panicOn ? panicLabel(cfg.panicKey) : '' };
   sendTo(barWin, 'state', st); sendTo(chatWin, 'state', st); sendTo(mainWin, 'sessions', list); sendTo(mainWin, 'state', publicState());
@@ -225,30 +220,10 @@ function ask(req) {
 
 async function hello(sid, info) {
   const s = sessions.get(sid);
-  const pw = typeof info.password === 'string' ? info.password.slice(0, 200) : '';
-  // they typed the PIN while the Allow prompt is still up: a right one answers it
-  if (s && s.state === 'asking' && pw && cfg.password && cfg.access !== 'ask') {
-    if (locked()) return { ok: false, reason: 'locked', canAsk: true, waiting: true };
-    if (!checkPassword(pw)) { failedPassword(); return { ok: false, reason: locked() ? 'locked' : 'bad-password', canAsk: true, waiting: true }; }
-    lock.fails = 0;
-    for (const r of askWins.values()) if (r.sid === sid) r.finish('allow');
-    return { pending: true };
-  }
   if (!s || s.state !== 'new') return { ok: false, reason: 'denied' };
   s.name = String(info.name || s.name || '').slice(0, 40);
   s.ip = String(info.ip || '').slice(0, 64);
-  const hasPw = !!cfg.password;
-  const canAsk = cfg.access !== 'password' || !hasPw;
-
-  if (pw && hasPw && cfg.access !== 'ask') {
-    if (locked()) return { ok: false, reason: 'locked', canAsk };
-    if (checkPassword(pw)) { lock.fails = 0; return grant(s, cfg.allowControl); }
-    failedPassword();
-    return { ok: false, reason: locked() ? 'locked' : 'bad-password', canAsk };
-  }
-  if (!canAsk) return { ok: false, reason: 'need-password' };
   if (s.ip && recentlyDenied(s.ip)) return { ok: false, reason: 'denied' };
-
   s.state = 'asking';
   const answer = await ask({ sid, name: s.name, ip: s.ip });
   if (!sessions.has(sid)) return { ok: false, reason: 'gone' };
@@ -272,7 +247,7 @@ function endSession(sid) {
 }
 function kick(sid) {
   sendTo(mainWin, 'kick', sid);
-  rz.send(cfg.code, { dir: 'h2v', t: 'bye', sid });
+  rz.send(myCode, { dir: 'h2v', t: 'bye', sid });
   endSession(sid);
 }
 function kickAll() { for (const sid of [...sessions.keys()]) kick(sid); }
@@ -322,12 +297,6 @@ function openViewer(code) {
   };
   setTimeout(ring, 300);                 // give the relays' subscriptions a moment
   v.ring = setInterval(ring, 2500);
-  remember(code);
-}
-function remember(code) {
-  cfg.recent = [code, ...(cfg.recent || []).filter((c) => c !== code)].slice(0, 8);
-  saveCfg();
-  sendTo(mainWin, 'state', publicState());
 }
 
 // ---------------- rendezvous ----------------
@@ -335,10 +304,10 @@ const rz = new Rendezvous();
 rz.on('status', (n) => sendTo(mainWin, 'relays', n));
 rz.on('message', (code, m) => {
   if (!m || typeof m.sid !== 'string' || m.sid.length > 40) return;
-  if (code === cfg.code && m.dir === 'v2h') {           // someone is reaching for this PC
+  if (code === myCode && m.dir === 'v2h') {           // someone is reaching for this PC
     if (m.t === 'ring') {
       if (sessions.has(m.sid)) return;
-      if (sessions.size >= 4) return rz.send(cfg.code, { dir: 'h2v', t: 'busy', sid: m.sid });
+      if (sessions.size >= 4) return rz.send(myCode, { dir: 'h2v', t: 'busy', sid: m.sid });
       sessions.set(m.sid, { sid: m.sid, name: String(m.name || '').slice(0, 40), ip: '', state: 'new', control: false,
         input: new InputSession(), displayId: null, mic: false });
       sendTo(mainWin, 'incoming', m.sid);
@@ -362,8 +331,7 @@ const fromMain = (e) => from(mainWin, e);
 const viewerOf = (e) => [...viewers.values()].find((v) => from(v.win, e));
 
 function publicState() {
-  return { code: showCode(cfg.code), name: cfg.name, access: cfg.access, hasPassword: !!cfg.password,
-    allowControl: cfg.allowControl, autostart: cfg.autostart, recent: (cfg.recent || []).map(showCode),
+  return { code: showCode(myCode), name: cfg.name, allowControl: cfg.allowControl, autostart: cfg.autostart,
     panicOn: cfg.panicOn, panicKey: cfg.panicKey, panicLabel: panicLabel(cfg.panicKey), connected: activeList().length > 0,
     version: app.getVersion(), input: backendName, relays: rz.online(), relayTotal: rz.relays.length };
 }
@@ -373,14 +341,6 @@ ipcMain.handle('state', (e) => fromMain(e) ? publicState() : null);
 ipcMain.handle('settings', (e, ch) => {
   if (!fromMain(e) || !ch || typeof ch !== 'object') return { error: 'bad' };
   if ('name' in ch) cfg.name = String(ch.name || '').trim().slice(0, 40) || os.hostname();
-  if ('access' in ch && ['ask', 'both', 'password'].includes(ch.access)) cfg.access = ch.access;
-  if ('password' in ch) {
-    if (ch.password === null) cfg.password = null;
-    else if (typeof ch.password === 'string') {
-      if (!/^\d{6,12}$/.test(ch.password)) return { error: 'A PIN is 6 to 12 digits.' };
-      cfg.password = hashPassword(ch.password);
-    }
-  }
   if ('allowControl' in ch) {
     cfg.allowControl = !!ch.allowControl;
     if (!cfg.allowControl) for (const sid of sessions.keys()) setControl(sid, false);
@@ -399,21 +359,15 @@ ipcMain.handle('settings', (e, ch) => {
     cfg.autostart = !!ch.autostart;
     if (process.platform === 'win32' && app.isPackaged) app.setLoginItemSettings({ openAtLogin: cfg.autostart, args: ['--hidden'] });
   }
-  if (ch.newCode) {
-    kickAll();
-    rz.unlisten(cfg.code);
-    cfg.code = newCode();
-    rz.listen(cfg.code);
-  }
-  if (ch.forget) cfg.recent = (cfg.recent || []).filter((c) => showCode(c) !== ch.forget);
+  if (ch.newCode) { kickAll(); rotateCode(); }
   saveCfg(); updateTray();
   return { state: publicState() };
 });
 ipcMain.handle('connect', (e, raw) => {
   if (!fromMain(e)) return { error: 'bad' };
   const code = cleanCode(raw);
-  if (!code) return { error: 'A code has 9 letters and numbers, like K7M-4QX-29P.' };
-  if (code === cfg.code) return { error: 'That is this computer\'s own code. Type the other person\'s code.' };
+  if (!code) return { error: 'That doesn\'t look like an RDPez code. It has 16 letters and numbers, like 9283-8hsh-bsbr-beyn.' };
+  if (code === myCode) return { error: 'That is this computer\'s own code. Type the other person\'s code.' };
   for (const [sid, v] of viewers) if (!alive(v.win)) viewers.delete(sid);   // window gone without a 'closed' event
   const open = [...viewers.values()].find((v) => v.code === code);
   if (open) { open.win.show(); open.win.focus(); return { ok: true }; }
@@ -426,7 +380,7 @@ ipcMain.handle('copy', (e, text) => { if (fromMain(e)) clipboard.writeText(Strin
 ipcMain.handle('screens', (e) => fromMain(e) ? listScreens() : []);
 ipcMain.on('signal-out', (e, sid, data) => {
   if (!fromMain(e) || !sessions.has(sid) || !data || !data.sdp) return;
-  rz.send(cfg.code, { dir: 'h2v', t: 'offer', sid, sdp: data.sdp });
+  rz.send(myCode, { dir: 'h2v', t: 'offer', sid, sdp: data.sdp });
 });
 ipcMain.handle('hello', (e, sid, info) => fromMain(e) ? hello(sid, info || {}) : { ok: false });
 ipcMain.handle('use-screen', async (e, sid, screenId) => {
@@ -510,6 +464,6 @@ app.whenReady().then(() => {
   permissions(require('electron').session.defaultSession);
   createMain(!process.argv.includes('--hidden'));
   createTray();
-  rz.listen(cfg.code);
+  rz.listen(myCode);
   rz.start();
 });

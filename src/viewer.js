@@ -3,7 +3,7 @@
 // RDPez (via main + relays), connects directly, then shows the screen and sends input.
 (() => {
   const $ = (id) => document.getElementById(id);
-  let pc = null, dc = null, info = null, control = false, ended = false, inSession = false, sentPassword = false;
+  let pc = null, dc = null, info = null, control = false, ended = false, inSession = false;
   let micTrack = null, audioTx = null;
 
   // ---------------- setup ----------------
@@ -16,7 +16,7 @@
   rdpez.on('failed', (why) => {
     if (inSession && why === 'ended') return finish('They ended the session.');
     const text = {
-      offline: 'That code is not online. Check the code, and that RDPez is open on their computer.',
+      offline: 'That code isn\'t active. Codes work for one session, so ask them for the code RDPez shows now, and check RDPez is open on their computer.',
       'no-relays': 'Cannot reach the internet relays used to find the other computer. Check your internet connection.',
       busy: 'That computer already has the most people connected.',
       ended: 'They ended the session.',
@@ -35,7 +35,7 @@
     };
     pc.ondatachannel = (e) => {
       dc = e.channel;
-      dc.onopen = () => { step('ok'); status('Connected', 'Asking for access…', true); hello(''); };
+      dc.onopen = () => { step('ok'); status('Waiting for them', 'They need to click Allow on their computer.', true); send({ t: 'hello', name: info ? info.name : '' }); };
       dc.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch { return; } onHost(m); };
       dc.onclose = () => { if (!ended) finish(inSession ? 'The session ended.' : 'The connection closed.'); };
     };
@@ -59,7 +59,6 @@
   });
 
   const send = (m) => { if (dc && dc.readyState === 'open') dc.send(JSON.stringify(m)); };
-  function hello(password) { sentPassword = !!password; send({ t: 'hello', name: info ? info.name : '', password }); }
 
   const STEPS = ['find', 'link', 'ok'];
   function step(name) {
@@ -74,28 +73,12 @@
     $('title').textContent = title; $('text').textContent = text || '';
     $('pulse').classList.toggle('on', !!pulse);
   }
-  function showPassword(msg, canAsk, keepWaiting) {
-    $('pwForm').hidden = false; $('pwMsg').textContent = msg || '';
-    $('askBtn').hidden = !canAsk || keepWaiting;
-    $('pw').value = ''; $('pw').focus();
-  }
-  $('pw').addEventListener('input', () => { $('pw').value = $('pw').value.replace(/\D/g, '').slice(0, 12); });
-  $('pwForm').onsubmit = (e) => { e.preventDefault(); const pw = $('pw').value; if (!pw) return; $('pwMsg').textContent = ''; hello(pw); };
-  $('askBtn').onclick = () => { $('pwForm').hidden = true; $('askBtn').hidden = true; status('Waiting for them', 'They need to click Allow on their computer.', true); hello(''); };
   $('cancelBtn').onclick = () => window.close();
 
   function onHost(m) {
     switch (m.t) {
       case 'auth':
-        if (m.reason === 'bad-password' || m.reason === 'locked') {
-          if (!m.waiting) status('Wrong PIN', '', false);
-          showPassword(m.reason === 'locked' ? 'Too many wrong PINs. Wait a minute.' : 'That PIN did not work.', m.canAsk, m.waiting);
-        } else if (m.reason === 'need-password') {
-          status('PIN needed', 'This computer only lets people in with its PIN.', false);
-          showPassword('', false);
-        } else {
-          finish(m.reason === 'timeout' ? 'Nobody answered on their computer.' : 'They said no.');
-        }
+        finish(m.reason === 'timeout' ? 'Nobody answered on their computer.' : 'They said no.');
         break;
       case 'ready': enter(m); break;
       case 'control': setControl(m.on); toast(m.on ? 'You can control their computer.' : 'View only: they turned control off.'); break;
@@ -105,17 +88,6 @@
       case 'end': finish('They ended the session.'); break;
     }
   }
-  // After the first hello without a password, show the password box while we wait for Allow.
-  const origStatus = status;
-  setTimeout(function watch() {
-    if (ended || inSession) return;
-    if (dc && dc.readyState === 'open' && !sentPassword && $('pwForm').hidden && $('title').textContent === 'Connected') {
-      origStatus('Waiting for them', 'They need to click Allow on their computer, or you can type their PIN.', true);
-      $('pwForm').hidden = false; $('askBtn').hidden = true;
-    }
-    setTimeout(watch, 500);
-  }, 800);
-
   function finish(msg) {
     if (ended) return;
     ended = true;
@@ -124,7 +96,6 @@
     try { pc && pc.close(); } catch {}
     if (micTrack) micTrack.stop();
     $('bar').hidden = true; $('chat').hidden = true;
-    $('pwForm').hidden = true; $('askBtn').hidden = true; $('pwMsg').textContent = '';
     status(inSession ? 'Session ended' : 'Could not connect', msg, false);
     $('cancelBtn').textContent = 'Close window';
     $('steps').hidden = true;

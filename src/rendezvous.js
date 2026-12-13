@@ -1,7 +1,7 @@
 'use strict';
 // How two RDPez apps find each other without any server of ours.
 //
-// Each app has a code (e.g. "K7M-4QX-29P"). From the code we derive (scrypt) two things:
+// Each app shows a one-time code (e.g. "9283-8hsh-bsbr-beyn"). From the code we derive (scrypt) two things:
 //   topic - a tag both apps listen for on public Nostr relays
 //   key   - an AES-256-GCM key; everything we post is encrypted with it
 // Only the short WebRTC setup messages (network addresses) travel this way, as ephemeral
@@ -23,17 +23,20 @@ const RELAYS = [
 const KIND = 21250;   // ephemeral range (20000-29999): relays forward, never store
 
 // ---------- codes ----------
-const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // no 0/O, 1/I/L
+// One-time codes: 16 characters (about 78 bits), shown as 9283-8hsh-bsbr-bein.
+// Long and random, so nobody can guess one; a new one is made for every session.
+const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';   // no 0/o, 1/l/i
+const LEN = 16;
 function newCode() {
   let s = '';
-  for (let i = 0; i < 9; i++) s += ALPHABET[crypto.randomInt(ALPHABET.length)];
+  for (let i = 0; i < LEN; i++) s += ALPHABET[crypto.randomInt(ALPHABET.length)];
   return s;
 }
 function cleanCode(s) {
-  const c = String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-  return c.length === 9 && [...c].every((ch) => ALPHABET.includes(ch)) ? c : null;
+  const c = String(s || '').toLowerCase().replace(/[^0-9a-z]/g, '');
+  return c.length === LEN && [...c].every((ch) => ALPHABET.includes(ch)) ? c : null;
 }
-const showCode = (c) => c ? c.slice(0, 3) + '-' + c.slice(3, 6) + '-' + c.slice(6) : '';
+const showCode = (c) => c ? c.match(/.{1,4}/g).join('-') : '';
 
 const derived = new Map();
 function derive(code) {

@@ -6,17 +6,18 @@ const rz = require('../src/rendezvous');
 const { KEYS } = require('../src/keymap');
 const win = require('../src/input-win');
 
-test('codes: 9 characters, easy to read, typed loosely', () => {
+test('codes: 16 characters, easy to read, pasted loosely', () => {
   const c = rz.newCode();
-  assert.match(c, /^[2-9A-HJKMNP-Z]{9}$/);
-  assert.strictEqual(rz.cleanCode(rz.showCode(c).toLowerCase()), c);
-  assert.strictEqual(rz.cleanCode(' k7m 4qx-29p '), 'K7M4QX29P');
-  assert.strictEqual(rz.cleanCode('K7M-4QX-29'), null);
-  assert.strictEqual(rz.cleanCode('O1L-4QX-29P'), null, 'look-alike characters are not in codes');
+  assert.match(c, /^[a-hjkmnp-z2-9]{16}$/);
+  assert.notStrictEqual(rz.newCode(), c);
+  assert.strictEqual(rz.showCode('92838hshbsbrbeyn'), '9283-8hsh-bsbr-beyn');
+  assert.strictEqual(rz.cleanCode(' 9283-8HSH bsbr-beyn\n'), '92838hshbsbrbeyn');
+  assert.strictEqual(rz.cleanCode('9283-8hsh-bsbr-bey'), null, 'too short');
+  assert.strictEqual(rz.cleanCode('0283-8hsh-bsbr-beyn'), null, 'look-alike characters are not in codes');
 });
 
 test('setup messages: only the right code opens them, tampering is caught', () => {
-  const a = rz.derive('K7M4QX29P'), b = rz.derive('K7M4QX29Q');
+  const a = rz.derive('92838hshbsbrbeyn'), b = rz.derive('92838hshbsbrbeym');
   assert.notStrictEqual(a.topic, b.topic);
   const box = rz.seal(a.key, { t: 'offer', sdp: 'x' });
   assert.deepStrictEqual(rz.open(a.key, box), { t: 'offer', sdp: 'x' });

@@ -1,29 +1,18 @@
 #!/usr/bin/env python3
 """End-to-end test: two real RDPez instances on one virtual X display find each other
-through the public relays, connect directly, and exercise password, Allow prompt,
+through the public relays, connect directly, and exercise one-time codes, Allow prompt,
 picture, mouse/keyboard (logged, since injection is Windows-only), chat, mic and End.
 
 Needs: Xvfb, Python Playwright (only used to attach over CDP), internet access.
 Run from host/:  python3 test/e2e.py   (screenshots land in $SHOTS or ./.test-shots)
 """
-import base64, hashlib, json, os, secrets, shutil, subprocess, sys, tempfile, time
+import json, re, os, secrets, shutil, subprocess, sys, tempfile, time
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.dirname(HERE)
 ELECTRON = os.path.join(APP, 'node_modules', 'electron', 'dist', 'electron')
 SHOTS = os.environ.get('SHOTS', os.path.join(APP, '.test-shots'))
-ALPHA = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
-PASSWORD = '482915'
-
-def code():
-    return ''.join(secrets.choice(ALPHA) for _ in range(9))
-
-def pw_hash(pw):
-    salt = secrets.token_bytes(16)
-    h = hashlib.pbkdf2_hmac('sha256', pw.encode(), salt, 310000, 32)
-    return {'salt': base64.b64encode(salt).decode(), 'hash': base64.b64encode(h).decode(), 'iter': 310000}
-
 def until(pg, expr, timeout=10000):
     # poll with evaluate (the app's CSP blocks Playwright's wait_for_function)
     end = time.time() + timeout / 1000
@@ -53,11 +42,7 @@ def main():
     procs = [xvfb]
     try:
         time.sleep(1)
-        a_code, b_code = code(), code()
-        cfg = {
-            'A': {'code': a_code, 'name': 'Alice-PC', 'access': 'both', 'password': pw_hash(PASSWORD)},
-            'B': {'code': b_code, 'name': 'Bob', 'access': 'ask'},
-        }
+        cfg = {'A': {'name': 'Alice-PC'}, 'B': {'name': 'Bob'}}
         ports = {'A': 9301, 'B': 9302}
         logs = {}
         for who, c in cfg.items():
@@ -95,13 +80,10 @@ def main():
             until(homeA, "document.getElementById('netText').textContent.startsWith('Ready')", 30000)
             until(homeB, "document.getElementById('netText').textContent.startsWith('Ready')", 30000)
             shown = homeA.text_content('#myCode')
-            assert shown.replace('-', '') == a_code, shown
+            assert re.fullmatch(r'[a-z2-9]{4}(-[a-z2-9]{4}){3}', shown), shown
             step(f'A shows its code {shown}: {homeA.text_content("#netText")}')
             homeA.screenshot(path=f'{SHOTS}/home.png')
             homeA.click('.nav[data-page=security]'); homeA.wait_for_timeout(400)
-            homeA.fill('#pw', '12ab')
-            assert homeA.input_value('#pw') == '12', 'PIN box must take digits only'
-            homeA.fill('#pw', '')
             homeA.click('#panicChange')
             homeA.keyboard.press('Control+F11')
             until(homeA, "document.getElementById('panicMsg').textContent.startsWith('Saved')")
@@ -110,23 +92,18 @@ def main():
             homeA.screenshot(path=f'{SHOTS}/security.png')
             homeA.click('.nav[data-page=home]')
 
-            # --- B controls A, using the password while A's Allow prompt is up ---
-            homeB.fill('#theirCode', shown.lower())
+            # --- B pastes A's code, A clicks Allow control ---
+            homeB.fill('#theirCode', shown.upper().replace('-', ' '))   # pasted sloppily still works
             homeB.click('#connectForm button')
             viewer = page(B, 'viewer.html')
             step('viewer window open, waiting to reach A')
-            viewer.wait_for_selector('#pwForm:not([hidden])', timeout=60000)
-            viewer.screenshot(path=f'{SHOTS}/connecting.png')
             ask = page(A, 'ask.html', timeout=60)
-            assert 'Bob' in ask.text_content('#name')
+            until(viewer, "document.getElementById('title').textContent === 'Waiting for them'", 10000)
+            viewer.screenshot(path=f'{SHOTS}/connecting.png')
+            until(ask, "document.getElementById('name').textContent === 'Bob'")
             step(f'A is asking: "{ask.text_content("h1")}" {ask.text_content("#ip")}')
             ask.screenshot(path=f'{SHOTS}/ask.png')
-            viewer.fill('#pw', '000000')
-            viewer.click('#pwForm button')
-            until(viewer, "document.getElementById('pwMsg').textContent.includes('did not work')", 15000)
-            step('wrong PIN refused')
-            viewer.fill('#pw', PASSWORD)
-            viewer.click('#pwForm button')
+            click_closes(ask, '#allow')
             viewer.wait_for_selector('#bar:not([hidden])', timeout=20000)
             gone(A, 'ask.html')
             until(viewer, "document.getElementById('video').videoWidth > 0", 20000)
@@ -199,10 +176,23 @@ def main():
             viewer.click('#cancelBtn')
             gone(B, 'viewer.html')
 
-            # --- Allow prompt path, no password ---
-            time.sleep(1)
+            # --- the used code is gone; A shows a new one ---
+            until(homeA, f"document.getElementById('myCode').textContent !== '{shown}'", 10000)
+            old, shown = shown, homeA.text_content('#myCode')
+            step(f'after the session A shows a new code {shown}')
             homeB = page(B, 'home.html')
-            homeB.click('#recent button:has-text("Connect")')
+            homeB.fill('#theirCode', old)
+            homeB.click('#connectForm button')
+            viewer = page(B, 'viewer.html')
+            until(viewer, "document.getElementById('title').textContent === 'Could not connect'", 40000)
+            assert not any(pg.url.endswith('ask.html') for pg in A.pages)
+            step('the old code no longer reaches A: ' + viewer.text_content('#text'))
+            viewer.click('#cancelBtn')
+            gone(B, 'viewer.html')
+
+            # --- new code: Allow prompt -> View only ---
+            homeB.fill('#theirCode', shown)
+            homeB.click('#connectForm button')
             viewer = page(B, 'viewer.html')
             ask = page(A, 'ask.html', timeout=60)
             click_closes(ask, '#view')
@@ -223,8 +213,11 @@ def main():
             viewer.click('#cancelBtn')
             gone(B, 'viewer.html')
 
-            # --- Deny ---
-            homeB.click('#recent button:has-text("Connect")')
+            # --- Deny (with the next new code) ---
+            until(homeA, f"document.getElementById('myCode').textContent !== '{shown}'", 10000)
+            shown = homeA.text_content('#myCode')
+            homeB.fill('#theirCode', shown)
+            homeB.click('#connectForm button')
             viewer = page(B, 'viewer.html')
             click_closes(page(A, 'ask.html', timeout=60), '#deny')
             until(viewer, "document.getElementById('text').textContent.includes('said no')", 10000)

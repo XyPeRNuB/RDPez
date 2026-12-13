@@ -1,9 +1,8 @@
 'use strict';
-// Home window: this PC's code, security settings, and the "Remote control" box.
+// Home window: this PC's one-time code, settings, and the "Remote control" box.
 (() => {
   const $ = (id) => document.getElementById(id);
   let st = null;
-  const ACCESS = { ask: 'Ask me every time', both: 'PIN, or ask me', password: 'PIN only' };
 
   // pages
   function go(page) {
@@ -11,43 +10,27 @@
     for (const p of document.querySelectorAll('.page')) p.hidden = p.id !== 'page-' + page;
   }
   for (const b of document.querySelectorAll('.nav')) b.onclick = () => go(b.dataset.page);
-  $('accessLine').onclick = () => go('security');
 
   function renderCode(code) {
     const el = $('myCode');
     if (el.dataset.code === code) return;
     el.dataset.code = code; el.textContent = '';
     code.split('-').forEach((part, i) => {
-      if (i) { const s = document.createElement('span'); s.className = 'sep'; s.setAttribute('aria-hidden', 'true'); s.textContent = '-'; el.append(s); }
-      const t = document.createElement('span'); t.className = 'tile'; t.textContent = part; el.append(t);
+      if (i) { const d = document.createElement('span'); d.className = 'dash'; d.textContent = '-'; el.append(d); }
+      const g = document.createElement('span'); g.className = 'grp'; g.textContent = part; el.append(g);
     });
+    el.classList.remove('fresh'); void el.offsetWidth; el.classList.add('fresh');
   }
 
   function render(s) {
     st = s;
     renderCode(s.code);
-    for (const r of document.querySelectorAll('input[name=access]')) r.checked = r.value === s.access;
-    $('accessText').textContent = ACCESS[s.access] + (s.access !== 'ask' && !s.hasPassword ? ' (no PIN set yet)' : '');
     $('allowControl').checked = s.allowControl;
     renderPanic(s);
     $('autostart').checked = s.autostart;
     if (document.activeElement !== $('myName')) $('myName').value = s.name;
-    $('pwState').textContent = s.hasPassword ? 'Set. Type a new one to change it.' : 'Not set';
-    $('pwClear').hidden = !s.hasPassword;
     relays(s.relays, s.relayTotal);
     $('ver').textContent = `Version ${s.version}` + (s.input === 'none' ? ' · mouse and keyboard control works on Windows' : '');
-    const ul = $('recent'); ul.textContent = '';
-    $('recentWrap').hidden = !s.recent.length;
-    for (const c of s.recent) {
-      const li = document.createElement('li');
-      const av = document.createElement('span'); av.className = 'avatar'; av.innerHTML = '<i data-icon="monitor"></i>';
-      const b = document.createElement('b'); b.textContent = c;
-      const go = document.createElement('button'); go.textContent = 'Connect'; go.onclick = () => connect(c);
-      const x = document.createElement('button'); x.className = 'ghost x'; x.title = 'Forget'; x.setAttribute('aria-label', 'Forget ' + c);
-      x.innerHTML = '<i data-icon="x"></i>'; x.onclick = () => save({ forget: c });
-      li.append(av, b, go, x); ul.append(li);
-    }
-    paintIcons(ul);
   }
   function relays(n, total) {
     if (total) relays.total = total;
@@ -132,25 +115,15 @@
     const sp = $('copyBtn').querySelector('span'); sp.textContent = 'Copied!'; icon($('copyBtn').querySelector('i'), 'check');
     setTimeout(() => { sp.textContent = 'Copy code'; icon($('copyBtn').querySelector('i'), 'copy'); }, 1500);
   };
-  $('newCodeBtn').onclick = () => { if (confirm('Make a new code?\n\nThe old code stops working and anyone connected is disconnected.')) save({ newCode: true }); };
-  for (const r of document.querySelectorAll('input[name=access]')) r.onchange = () => save({ access: r.value });
+  $('newCodeBtn').onclick = () => { if (!st.connected || confirm('Make a new code?\n\nThe person connected now will be disconnected.')) save({ newCode: true }); };
   $('allowControl').onchange = (e) => save({ allowControl: e.target.checked });
   $('autostart').onchange = (e) => save({ autostart: e.target.checked });
   $('myName').onchange = (e) => save({ name: e.target.value });
-  $('pw').addEventListener('input', () => { $('pw').value = $('pw').value.replace(/\D/g, '').slice(0, 12); });
-  $('pwForm').onsubmit = async (e) => {
-    e.preventDefault();
-    const r = await save({ password: $('pw').value });
-    $('pwMsg').className = 'msg' + (r.error ? '' : ' good');
-    $('pwMsg').textContent = r.error || 'PIN saved.';
-    if (!r.error) $('pw').value = '';
-  };
-  $('pwClear').onclick = async () => { await save({ password: null }); $('pwMsg').className = 'msg good'; $('pwMsg').textContent = 'PIN removed.'; };
 
   const codeIn = $('theirCode');
   codeIn.addEventListener('input', () => {
-    const c = codeIn.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 9);
-    codeIn.value = c.replace(/(.{3})(?=.)/g, '$1-');
+    const c = codeIn.value.toLowerCase().replace(/[^0-9a-z]/g, '').slice(0, 16);
+    codeIn.value = c.replace(/(.{4})(?=.)/g, '$1-');
     $('connectMsg').textContent = '';
   });
   async function connect(code) {
