@@ -2,20 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'">
 <title>RDPez – connected</title>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="overlay.css">
 </head>
 <body class="clear">
 <div class="bar drag" id="bar">
-  <i class="dot live"></i>
+  <span class="live"><i class="dot live"></i>LIVE</span>
+  <span class="avatar" id="av">?</span>
   <span class="what" id="what">Connected</span>
-  <span class="time" id="time">00:00</span>
-  <button id="micBtn" title="Talk to them">🎙 Mic</button>
-  <button id="ctlBtn" title="Let them use your mouse and keyboard">Control on</button>
-  <button id="endBtn" class="danger">End</button>
+  <span class="time" id="time"><i data-icon="clock"></i><span id="timeTxt">00:00</span></span>
+  <span class="div"></span>
+  <button id="micBtn" class="tb" title="Talk to them" aria-label="Microphone"><i data-icon="mic-off"></i><span>Mic</span></button>
+  <button id="ctlBtn" class="tb" title="Let them use your mouse and keyboard"><i data-icon="mouse-pointer-2"></i><span>Control on</span></button>
+  <button id="endBtn" class="danger end" title="Disconnect them"><i data-icon="power"></i><span>End</span></button>
 </div>
+<script src="icons.js"></script>
 <script src="bar.js"></script>
 </body>
 </html>

@@ -91,6 +91,9 @@ def main():
             assert shown.replace('-', '') == a_code, shown
             step(f'A shows its code {shown}: {homeA.text_content("#netText")}')
             homeA.screenshot(path=f'{SHOTS}/home.png')
+            homeA.click('.nav[data-page=security]'); homeA.wait_for_timeout(400)
+            homeA.screenshot(path=f'{SHOTS}/security.png')
+            homeA.click('.nav[data-page=home]')
 
             # --- B controls A, using the password while A's Allow prompt is up ---
             homeB.fill('#theirCode', shown.lower())
@@ -98,7 +101,8 @@ def main():
             viewer = page(B, 'viewer.html')
             step('viewer window open, waiting to reach A')
             viewer.wait_for_selector('#pwForm:not([hidden])', timeout=60000)
-            ask = page(A, 'ask.html')
+            viewer.screenshot(path=f'{SHOTS}/connecting.png')
+            ask = page(A, 'ask.html', timeout=60)
             assert 'Bob' in ask.text_content('#name')
             step(f'A is asking: "{ask.text_content("h1")}" {ask.text_content("#ip")}')
             ask.screenshot(path=f'{SHOTS}/ask.png')
@@ -161,6 +165,7 @@ def main():
             step('both microphones on, audio flowing')
             time.sleep(1)
             viewer.screenshot(path=f'{SHOTS}/viewer.png')
+            bar.screenshot(path=f'{SHOTS}/bar.png'); chat.screenshot(path=f'{SHOTS}/chat.png')
 
             # --- control off from A ---
             bar.click('#ctlBtn')
@@ -186,11 +191,13 @@ def main():
             viewer = page(B, 'viewer.html')
             ask = page(A, 'ask.html', timeout=60)
             ask.click('#view')
+            gone(A, 'ask.html')
             viewer.wait_for_selector('#bar:not([hidden])', timeout=20000)
             assert viewer.text_content('#ctlChip') == 'View only'
             step('Allow prompt -> View only works')
             viewer.click('#endBtn')
             gone(A, 'bar.html')
+            gone(B, 'viewer.html')
             step('viewer ended it; A bar closed')
 
             # --- Deny ---

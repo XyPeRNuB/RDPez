@@ -3,7 +3,10 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   let small = false;
-  rdpez.on('state', (s) => { $('with').textContent = s.sessions.map((x) => x.name).join(', '); });
+  rdpez.on('state', (s) => {
+    $('with').textContent = 'with ' + s.sessions.map((x) => x.name).join(', ');
+    if (s.sessions[0]) $('av').textContent = (s.sessions[0].name || '?')[0].toUpperCase();
+  });
   rdpez.on('chat', (m) => {
     const li = document.createElement('li'); if (m.me) li.className = 'me';
     const t = document.createElement('small');

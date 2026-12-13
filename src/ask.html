@@ -2,21 +2,26 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self'">
 <title>RDPez – someone wants to connect</title>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="overlay.css">
 </head>
 <body class="ask">
-<div class="top"><img src="assets/logo.svg" alt="" width="40" height="40">
-  <div><h1><span id="name">Someone</span> wants to connect</h1><p class="muted" id="detail">They will see your screen.</p></div></div>
-<p class="muted small" id="ip"></p>
-<div class="buttons">
-  <button id="deny">Deny</button>
-  <button id="view">View only</button>
-  <button id="allow" class="primary">Allow control</button>
+<div class="top">
+  <span class="avatar xl" id="av">?</span>
+  <div class="grow"><p class="kicker">Connection request</p><h1><span id="name">Someone</span> wants to connect</h1></div>
 </div>
-<p class="muted small center">Closes as "Deny" in <b id="left">30</b> s</p>
+<p class="detail" id="detail">They will see your screen.</p>
+<p class="ip" id="ip"></p>
+<div class="buttons">
+  <button id="deny"><i data-icon="x"></i>Deny</button>
+  <button id="view"><i data-icon="eye"></i>View only</button>
+  <button id="allow" class="primary"><i data-icon="mouse-pointer-2"></i>Allow control</button>
+</div>
+<div class="timer"><span id="bar"></span></div>
+<p class="left">Denied automatically in <b id="left">30</b> s</p>
+<script src="icons.js"></script>
 <script src="ask.js"></script>
 </body>
 </html>

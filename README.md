@@ -1,4 +1,4 @@
-<p align="center"><img src="src/assets/icon.png" width="96" alt="RDPez"></p>
+<p align="center"><img src="src/assets/icon.png" width="120" alt="RDPez"></p>
 
 <h1 align="center">RDPez</h1>
 <p align="center">Remote desktop for Windows that goes straight from one PC to the other.<br>
@@ -77,7 +77,7 @@ chat, voice, view-only and End:
 
 ```sh
 docker build -t rdpez-e2e test/
-docker run --rm -v "$PWD":/app rdpez-e2e python3 test/e2e.py
+docker run --rm --shm-size=1g -v "$PWD":/app rdpez-e2e python3 test/e2e.py
 ```
 
 ## How the pieces fit
@@ -90,6 +90,10 @@ src/viewer.js       the helper's window: picture, mouse/keyboard, chat panel, mi
 src/input.js        checks and tracks input; input-win.js sends it with Win32 SendInput (koffi)
 src/keymap.js       KeyboardEvent.code -> PC scan codes
 ```
+
+## Credits
+
+- Icons: [Lucide](https://lucide.dev) (ISC). Font: [Outfit](https://fonts.google.com/specimen/Outfit) (SIL OFL 1.1, `src/assets/fonts/OFL.txt`).
 
 ## License
 

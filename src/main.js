@@ -7,7 +7,7 @@
 // The two apps find each other through public Nostr relays (rendezvous.js, encrypted);
 // after that everything goes directly between the two computers over WebRTC.
 
-const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, screen, desktopCapturer, safeStorage, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, nativeTheme, screen, desktopCapturer, clipboard } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -84,8 +84,10 @@ const alive = (w) => w && !w.isDestroyed();
 const sendTo = (w, ch, ...a) => { if (alive(w)) w.webContents.send(ch, ...a); };
 
 function createMain(show) {
-  mainWin = new BrowserWindow({ width: 900, height: 620, minWidth: 420, minHeight: 560, show: false, title: 'RDPez',
-    icon: ICON, backgroundColor: '#0b1020', autoHideMenuBar: true, webPreferences: webPrefs() });
+  mainWin = new BrowserWindow({ width: 980, height: 560, minWidth: 520, minHeight: 480, show: false, title: 'RDPez',
+    icon: ICON, backgroundColor: '#0a0b14', autoHideMenuBar: true,
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#0a0b14', symbolColor: '#9aa1bd', height: 40 },
+    webPreferences: webPrefs() });
   lockDown(mainWin);
   mainWin.loadFile(path.join(__dirname, 'home.html'));
   mainWin.once('ready-to-show', () => { if (show) mainWin.show(); });
@@ -127,7 +129,7 @@ function updateTray() {
 // The bar: top centre, always on top, cannot be closed while anyone is connected.
 function showBar() {
   if (alive(barWin)) return;
-  const wa = screen.getPrimaryDisplay().workArea, W = 620, H = 46;
+  const wa = screen.getPrimaryDisplay().workArea, W = 700, H = 50;
   barWin = new BrowserWindow({ width: W, height: H, x: Math.round(wa.x + (wa.width - W) / 2), y: wa.y + 8,
     frame: false, resizable: false, minimizable: false, maximizable: false, closable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: true, show: false, transparent: true, hasShadow: false,
@@ -142,7 +144,7 @@ function showBar() {
 // The chat popup: bottom right of this PC's screen, so the other person sees it in the picture too.
 function showChat() {
   if (alive(chatWin)) return;
-  const wa = screen.getPrimaryDisplay().workArea, W = 340, H = 380;
+  const wa = screen.getPrimaryDisplay().workArea, W = 340, H = 420;
   chatWin = new BrowserWindow({ width: W, height: H, x: wa.x + wa.width - W - 16, y: wa.y + wa.height - H - 16,
     frame: false, resizable: false, minimizable: false, maximizable: false, closable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: true, show: false, transparent: true, hasShadow: false,
@@ -177,8 +179,8 @@ function pushState() {
 // ---------------- incoming sessions (someone controls this PC) ----------------
 function ask(req) {
   return new Promise((resolve) => {
-    const win = new BrowserWindow({ width: 460, height: 270, resizable: false, minimizable: false, maximizable: false,
-      alwaysOnTop: true, show: false, title: 'RDPez – someone wants to connect', icon: ICON, backgroundColor: '#0b1020',
+    const win = new BrowserWindow({ width: 500, height: 300, resizable: false, minimizable: false, maximizable: false,
+      alwaysOnTop: true, show: false, title: 'RDPez – someone wants to connect', icon: ICON, backgroundColor: '#0a0b14',
       webPreferences: webPrefs() });
     lockDown(win);
     win.setAlwaysOnTop(true, 'screen-saver');
@@ -439,7 +441,7 @@ ipcMain.on('chat-send', (e, text) => {
 });
 ipcMain.on('chat-size', (e, small) => {
   if (!from(chatWin, e)) return;
-  const wa = screen.getPrimaryDisplay().workArea, W = small ? 190 : 340, H = small ? 52 : 380;
+  const wa = screen.getPrimaryDisplay().workArea, W = small ? 150 : 340, H = small ? 48 : 420;
   chatWin.setBounds({ x: wa.x + wa.width - W - 16, y: wa.y + wa.height - H - 16, width: W, height: H });
 });
 
@@ -469,6 +471,7 @@ app.on('window-all-closed', (e) => { if (!quitting) e.preventDefault(); });
 
 app.whenReady().then(() => {
   loadCfg();
+  nativeTheme.themeSource = 'dark';   // dark window frames and menus
   if (process.platform === 'win32') app.setAppUserModelId('app.rdpez');
   permissions(require('electron').session.defaultSession);
   createMain(!process.argv.includes('--hidden'));

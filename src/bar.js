@@ -9,19 +9,23 @@
     if (!list.length) return;
     const names = list.map((s) => s.name).join(', ');
     const anyCtl = list.some((s) => s.control);
-    $('what').textContent = `${names} ${anyCtl ? (list.length > 1 ? 'are' : 'is') + ' controlling this PC' : 'can see your screen'}`;
-    $('ctlBtn').textContent = anyCtl ? 'Control on' : 'View only';
+    $('what').textContent = `${names} ${anyCtl ? (list.length > 1 ? 'are' : 'is') + ' controlling this PC' : (list.length > 1 ? 'are' : 'is') + ' watching your screen'}`;
+    $('av').textContent = (list[0].name || '?')[0].toUpperCase();
+    $('ctlBtn').querySelector('span').textContent = anyCtl ? 'Control on' : 'View only';
+    icon($('ctlBtn').querySelector('i'), anyCtl ? 'mouse-pointer-2' : 'eye');
     $('ctlBtn').classList.toggle('on', anyCtl);
+    $('ctlBtn').classList.toggle('warn', !anyCtl);
     $('ctlBtn').disabled = !st.allowControl;
     $('micBtn').classList.toggle('on', st.mic);
-    $('micBtn').textContent = st.mic ? '🎙 Mic on' : '🎙 Mic';
+    icon($('micBtn').querySelector('i'), st.mic ? 'mic' : 'mic-off');
+    $('micBtn').querySelector('span').textContent = st.mic ? 'Mic on' : 'Mic';
     tick();
   }
   function tick() {
     const since = Math.min(...st.sessions.map((s) => s.since || Date.now()));
     const sec = Math.max(0, Math.floor((Date.now() - since) / 1000));
     const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60;
-    $('time').textContent = (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    $('timeTxt').textContent = (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
   }
   setInterval(() => { if (st.sessions.length) tick(); }, 1000);
   $('endBtn').onclick = () => rdpez.send('bar-end');

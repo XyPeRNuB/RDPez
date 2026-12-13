@@ -5,7 +5,8 @@
   rdpez.invoke('ask-info').then((i) => {
     if (!i) return;
     $('name').textContent = i.name || 'Someone';
-    $('ip').textContent = i.ip ? 'Connecting from ' + i.ip : '';
+    $('av').textContent = (i.name || '?')[0].toUpperCase();
+    $('ip').textContent = i.ip ? 'From address ' + i.ip : '';
     if (!i.allowControl) { $('allow').hidden = true; $('detail').textContent = 'They will see your screen (control is turned off in settings).'; }
     else $('detail').textContent = 'With "Allow control" they can use your mouse and keyboard.';
   });

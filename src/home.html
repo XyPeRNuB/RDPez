@@ -2,71 +2,138 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob: mediastream:; style-src 'self'; script-src 'self'">
 <title>RDPez</title>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="home.css">
 </head>
 <body>
-<header>
-  <img src="assets/logo.svg" alt="" width="34" height="34">
-  <h1>RDP<span>ez</span></h1>
-  <div class="net" id="net" title="Public relays used only to find each other"><i class="dot" id="netDot"></i><span id="netText">Starting…</span></div>
+<header class="titlebar drag">
+  <img src="assets/logo.png" alt="" width="22" height="22">
+  <span class="appname">RDP<b>ez</b></span>
+  <div class="net nodrag" id="net" title="The two apps find each other through public relays. Your screen never goes through them.">
+    <i class="dot" id="netDot"></i><span id="netText">Starting…</span>
+  </div>
 </header>
 
-<main>
-  <section class="card me">
-    <h2>This computer</h2>
-    <p class="lead">Give this code to the person who will help you.</p>
-    <div class="code" id="myCode">— — —</div>
-    <div class="row">
-      <button id="copyBtn" class="primary">Copy code</button>
-      <button id="newCodeBtn" class="ghost" title="Old code stops working">New code</button>
-    </div>
+<div class="shell">
+  <nav class="side">
+    <button class="nav active" data-page="home" title="Home"><i data-icon="house"></i><span>Home</span></button>
+    <button class="nav" data-page="security" title="Security"><i data-icon="shield"></i><span>Security</span></button>
+    <button class="nav" data-page="about" title="About"><i data-icon="info"></i><span>About</span></button>
+  </nav>
 
-    <div id="activeWrap" hidden>
-      <h3><i class="dot live"></i> Connected to this computer</h3>
-      <ul id="active" class="list"></ul>
-    </div>
-
-    <details id="settings">
-      <summary>Who can connect</summary>
-      <div class="opts">
-        <label class="radio"><input type="radio" name="access" value="ask"><span><b>Ask me every time</b><small>Someone has to click Allow on this PC.</small></span></label>
-        <label class="radio"><input type="radio" name="access" value="both"><span><b>Password, or ask me</b><small>With the password they get straight in, otherwise you are asked.</small></span></label>
-        <label class="radio"><input type="radio" name="access" value="password"><span><b>Password only</b><small>For your own PC when nobody is at it.</small></span></label>
+  <main>
+    <!-- HOME -->
+    <section class="page" id="page-home">
+      <div id="activeWrap" class="live-banner" hidden>
+        <i class="dot live"></i>
+        <div class="grow"><b>Someone is connected to this computer</b><ul id="active"></ul></div>
       </div>
-      <form id="pwForm" class="pw">
-        <input id="pw" type="password" placeholder="Set a password (8+ characters)" autocomplete="new-password">
-        <button type="submit">Save</button>
-        <button type="button" id="pwClear" class="ghost" hidden>Remove</button>
-      </form>
-      <p id="pwMsg" class="msg"></p>
-      <label class="check"><input type="checkbox" id="allowControl"> Let them use my mouse and keyboard</label>
-      <label class="check"><input type="checkbox" id="autostart"> Start RDPez with Windows</label>
-      <label class="field">My name <small>shown to the other person</small><input id="myName" maxlength="40"></label>
-    </details>
-  </section>
 
-  <section class="card remote">
-    <h2>Remote control</h2>
-    <p class="lead">Type the other person's code to see and control their computer.</p>
-    <form id="connectForm">
-      <input id="theirCode" class="codein" placeholder="K7M-4QX-29P" maxlength="11" autocomplete="off" spellcheck="false">
-      <button class="primary big" type="submit">Connect</button>
-    </form>
-    <p id="connectMsg" class="msg"></p>
-    <div id="recentWrap" hidden>
-      <h3>Recent</h3>
-      <ul id="recent" class="list"></ul>
-    </div>
-    <p class="note">Screen, voice, chat and control go straight between the two computers, encrypted.
-      Public relays only help the two apps find each other.</p>
-  </section>
-</main>
-<footer class="muted" id="foot"></footer>
+      <div class="grid">
+        <article class="card hero">
+          <div class="card-head">
+            <div class="badge-ico"><i data-icon="monitor"></i></div>
+            <div><h2>This computer</h2><p>Give this code to the person who will help you.</p></div>
+          </div>
+          <div class="code" id="myCode" aria-label="Your code"></div>
+          <div class="row">
+            <button id="copyBtn" class="primary grow"><i data-icon="copy"></i><span>Copy code</span></button>
+            <button id="newCodeBtn" class="icon-btn" title="Make a new code (the old one stops working)"><i data-icon="refresh-cw"></i></button>
+          </div>
+          <button class="access-line" id="accessLine" data-goto="security">
+            <i data-icon="shield-check"></i><span id="accessText">Ask me every time</span><i data-icon="chevron-right"></i>
+          </button>
+        </article>
+
+        <article class="card remote">
+          <div class="card-head">
+            <div class="badge-ico alt"><i data-icon="mouse-pointer-2"></i></div>
+            <div><h2>Remote control</h2><p>Type the other person's code to see and control their computer.</p></div>
+          </div>
+          <form id="connectForm">
+            <label class="codefield">
+              <input id="theirCode" placeholder="ABC-DEF-GHJ" maxlength="11" autocomplete="off" spellcheck="false" aria-label="Their code">
+            </label>
+            <button class="primary big" type="submit"><span>Connect</span><i data-icon="arrow-right"></i></button>
+          </form>
+          <p id="connectMsg" class="msg" role="alert"></p>
+          <div id="recentWrap" hidden>
+            <h3>Recent</h3>
+            <ul id="recent" class="recent"></ul>
+          </div>
+        </article>
+      </div>
+
+      <ol class="how">
+        <li><span class="n">1</span><div><b>Share your code</b><small>Send it to the person helping you.</small></div></li>
+        <li><span class="n">2</span><div><b>They connect</b><small>They type it in their Remote control box.</small></div></li>
+        <li><span class="n">3</span><div><b>You decide</b><small>Allow, view only, or deny. End any time.</small></div></li>
+      </ol>
+    </section>
+
+    <!-- SECURITY -->
+    <section class="page" id="page-security" hidden>
+      <h1>Security</h1>
+      <p class="sub">Choose how people get into this computer.</p>
+
+      <div class="choices">
+        <label class="choice"><input type="radio" name="access" value="ask">
+          <i data-icon="user-round"></i><b>Ask me every time</b><small>Someone at this PC clicks Allow.</small></label>
+        <label class="choice"><input type="radio" name="access" value="both">
+          <i data-icon="shield-check"></i><b>Password, or ask me</b><small>The password lets them straight in. Otherwise you're asked.</small></label>
+        <label class="choice"><input type="radio" name="access" value="password">
+          <i data-icon="lock"></i><b>Password only</b><small>For your own PC when nobody is at it.</small></label>
+      </div>
+
+      <div class="card setting">
+        <div class="set-row">
+          <div class="set-ico"><i data-icon="lock"></i></div>
+          <div class="grow"><b>Password</b><small id="pwState">Not set</small></div>
+        </div>
+        <form id="pwForm" class="pw">
+          <input id="pw" type="password" placeholder="New password (8+ characters)" autocomplete="new-password">
+          <button type="submit" class="primary">Save</button>
+          <button type="button" id="pwClear" class="ghost" hidden>Remove</button>
+        </form>
+        <p id="pwMsg" class="msg"></p>
+      </div>
+
+      <div class="card setting list">
+        <label class="set-row">
+          <div class="set-ico"><i data-icon="mouse-pointer-2"></i></div>
+          <div class="grow"><b>Allow control</b><small>Let them use my mouse and keyboard</small></div>
+          <span class="switch"><input type="checkbox" id="allowControl"><span></span></span>
+        </label>
+        <label class="set-row">
+          <div class="set-ico"><i data-icon="power"></i></div>
+          <div class="grow"><b>Start with Windows</b><small>Keeps RDPez ready in the tray</small></div>
+          <span class="switch"><input type="checkbox" id="autostart"><span></span></span>
+        </label>
+        <div class="set-row">
+          <div class="set-ico"><i data-icon="user-round"></i></div>
+          <div class="grow"><b>My name</b><small>Shown to the other person</small></div>
+          <input id="myName" class="name" maxlength="40">
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="page" id="page-about" hidden>
+      <h1>About RDPez</h1>
+      <p class="sub" id="ver"></p>
+      <div class="card about">
+        <div class="set-row"><div class="set-ico"><i data-icon="plug-zap"></i></div><div><b>Direct connection</b><small>Screen, voice, chat and control go straight between the two computers, encrypted.</small></div></div>
+        <div class="set-row"><div class="set-ico"><i data-icon="wifi"></i></div><div><b>No server</b><small>Public relays only help the two apps find each other. They see scrambled setup bytes, never your screen.</small></div></div>
+        <div class="set-row"><div class="set-ico"><i data-icon="eye"></i></div><div><b>Always visible</b><small>While someone is connected, a red bar at the top and the chat box stay on screen.</small></div></div>
+      </div>
+    </section>
+  </main>
+</div>
 
 <div id="audioSink" hidden></div>
+<script src="icons.js"></script>
 <script src="rtc.js"></script>
 <script src="home.js"></script>
 <script src="engine.js"></script>

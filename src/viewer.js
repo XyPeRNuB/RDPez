@@ -9,7 +9,9 @@
   // ---------------- setup ----------------
   rdpez.invoke('viewer-info').then((i) => {
     info = i;
-    status('Connecting…', `Looking for ${i.code}`, true);
+    $('target').textContent = i.code;
+    step('find');
+    status('Connecting…', 'Looking for their computer…', true);
   });
   rdpez.on('failed', (why) => {
     if (inSession && why === 'ended') return finish('They ended the session.');
@@ -24,6 +26,7 @@
 
   rdpez.on('signal-in', async (d) => {
     if (pc || !d.sdp || d.sdp.type !== 'offer') return;
+    step('link');
     status('Connecting…', 'Found them. Making a direct connection…', true);
     pc = new RTCPeerConnection(RTC_CONFIG);
     pc.ontrack = (e) => {
@@ -32,7 +35,7 @@
     };
     pc.ondatachannel = (e) => {
       dc = e.channel;
-      dc.onopen = () => { status('Connected', 'Asking for access…', true); hello(''); };
+      dc.onopen = () => { step('ok'); status('Connected', 'Asking for access…', true); hello(''); };
       dc.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch { return; } onHost(m); };
       dc.onclose = () => { if (!ended) finish(inSession ? 'The session ended.' : 'The connection closed.'); };
     };
@@ -58,6 +61,14 @@
   const send = (m) => { if (dc && dc.readyState === 'open') dc.send(JSON.stringify(m)); };
   function hello(password) { sentPassword = !!password; send({ t: 'hello', name: info ? info.name : '', password }); }
 
+  const STEPS = ['find', 'link', 'ok'];
+  function step(name) {
+    const at = STEPS.indexOf(name);
+    for (const el of document.querySelectorAll('#steps .s')) {
+      const i = STEPS.indexOf(el.dataset.s);
+      el.classList.toggle('done', i < at); el.classList.toggle('now', i === at);
+    }
+  }
   function status(title, text, pulse) {
     $('overlay').hidden = false;
     $('title').textContent = title; $('text').textContent = text || '';
@@ -115,6 +126,7 @@
     $('pwForm').hidden = true; $('askBtn').hidden = true; $('pwMsg').textContent = '';
     status(inSession ? 'Session ended' : 'Could not connect', msg, false);
     $('cancelBtn').textContent = 'Close window';
+    $('steps').hidden = true;
     rdpez.send('viewer-fullscreen', false);
   }
 
@@ -123,7 +135,8 @@
     inSession = true;
     $('overlay').hidden = true; $('bar').hidden = false;
     $('who').textContent = m.hostName || info.code;
-    $('chatWith').textContent = m.hostName || '';
+    $('chatWith').textContent = (m.hostName ? m.hostName + ' · ' : '') + info.code;
+    $('whoAv').textContent = $('chatAv').textContent = (m.hostName || info.code)[0].toUpperCase();
     rdpez.send('viewer-title', m.hostName ? `${m.hostName} (${info.code})` : info.code);
     setControl(m.control);
     setScreens(m.screens, m.screen);
@@ -145,12 +158,12 @@
       o.value = s.id; o.textContent = `Screen ${i + 1}${s.primary ? ' (main)' : ''} · ${s.w}×${s.h}`;
       sel.append(o);
     });
-    sel.value = cur; sel.hidden = !list || list.length < 2;
+    sel.value = cur; $('screenWrap').hidden = !list || list.length < 2;
   }
   $('screenSel').onchange = (e) => { send({ t: 'screen', id: e.target.value }); $('video').focus(); };
   $('qualSel').onchange = (e) => { send({ t: 'q', q: e.target.value }); $('video').focus(); };
   $('endBtn').onclick = () => window.close();
-  $('fsBtn').onclick = () => { fs = !fs; rdpez.send('viewer-fullscreen', fs); $('video').focus(); };
+  $('fsBtn').onclick = () => { fs = !fs; rdpez.send('viewer-fullscreen', fs); icon($('fsBtn').querySelector('i'), fs ? 'minimize' : 'maximize'); $('video').focus(); };
   let fs = false;
   $('keysBtn').onclick = () => { $('keys').hidden = !$('keys').hidden; };
   $('keys').onclick = (e) => {
@@ -172,13 +185,14 @@
       } catch (e) { return toast('No microphone found.'); }
     }
     $('micBtn').classList.toggle('on', !!micTrack);
-    $('micBtn').textContent = micTrack ? '🎙 Mic on' : '🎙 Mic';
+    icon($('micBtn').querySelector('i'), micTrack ? 'mic' : 'mic-off');
+    $('micBtn').querySelector('span').textContent = micTrack ? 'Mic on' : 'Mic';
     send({ t: 'mic', on: !!micTrack });
   };
 
   // chat
-  $('chatBtn').onclick = () => { const h = !$('chat').hidden; $('chat').hidden = h; $('unread').hidden = true; if (!h) $('chatIn').focus(); };
-  $('chatClose').onclick = () => { $('chat').hidden = true; $('video').focus(); };
+  $('chatBtn').onclick = () => { const h = !$('chat').hidden; $('chat').hidden = h; $('chatBtn').classList.toggle('on', !h); $('unread').hidden = true; if (!h) $('chatIn').focus(); };
+  $('chatClose').onclick = () => { $('chat').hidden = true; $('chatBtn').classList.remove('on'); $('video').focus(); };
   $('chatForm').onsubmit = (e) => {
     e.preventDefault();
     const s = $('chatIn').value.trim(); if (!s) return;
@@ -189,7 +203,7 @@
     const small = document.createElement('small'); small.textContent = (me ? 'You' : ($('who').textContent || 'Them')) + ' · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     li.append(small, document.createTextNode(text));
     $('msgs').append(li); $('msgs').scrollTop = 1e9;
-    if (!me && $('chat').hidden) { $('chat').hidden = false; }
+    if (!me && $('chat').hidden) { $('chat').hidden = false; $('chatBtn').classList.add('on'); }
   }
   function addSys(text) { const li = document.createElement('li'); li.className = 'sys'; li.textContent = text; $('msgs').append(li); }
 

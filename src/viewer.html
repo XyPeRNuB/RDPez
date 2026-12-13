@@ -2,67 +2,74 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self'; script-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; font-src 'self'; media-src 'self' blob: mediastream:; style-src 'self'; script-src 'self'">
 <title>RDPez</title>
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="viewer.css">
 </head>
 <body>
-<div id="viewport"><video id="video" autoplay playsinline muted></video></div>
+<div id="viewport"><video id="video" autoplay playsinline muted tabindex="0"></video></div>
 <audio id="peerAudio" autoplay></audio>
 
 <!-- before the picture arrives -->
 <div id="overlay" class="overlay">
-  <div class="card">
-    <div class="pulse" id="pulse"><img src="assets/logo.svg" alt="" width="52" height="52"></div>
+  <div class="panel">
+    <div class="orb" id="pulse"><img src="assets/logo.png" alt="" width="76" height="76"></div>
+    <div class="target" id="target"></div>
     <h2 id="title">Connecting…</h2>
     <p id="text" class="muted"></p>
+    <div class="steps" id="steps"><span class="s" data-s="find">Find</span><span class="s" data-s="link">Connect</span><span class="s" data-s="ok">Access</span></div>
     <form id="pwForm" hidden>
-      <input id="pw" type="password" placeholder="Their RDPez password" autocomplete="off">
+      <div class="pwfield"><i data-icon="lock"></i><input id="pw" type="password" placeholder="Their RDPez password" autocomplete="off"></div>
       <button class="primary" type="submit">Use password</button>
     </form>
-    <p id="pwMsg" class="msg"></p>
+    <p id="pwMsg" class="msg" role="alert"></p>
     <div class="row">
       <button id="askBtn" class="ghost" hidden>Ask them instead</button>
-      <button id="cancelBtn" class="ghost">Close</button>
+      <button id="cancelBtn" class="ghost">Cancel</button>
     </div>
   </div>
 </div>
 
 <!-- toolbar -->
 <div id="bar" class="bar" hidden>
-  <span class="who"><i class="dot ok"></i><b id="who"></b><i id="ctlChip" class="chip">Control</i></span>
-  <select id="screenSel" title="Screen"></select>
-  <select id="qualSel" title="Picture quality">
+  <div class="who"><span class="avatar" id="whoAv">?</span><div><b id="who"></b><i id="ctlChip" class="chip">Control</i></div></div>
+  <span class="div"></span>
+  <label class="sel" id="screenWrap" title="Screen"><i data-icon="monitor"></i><select id="screenSel" aria-label="Screen"></select></label>
+  <label class="sel" title="Picture quality"><i data-icon="gauge"></i><select id="qualSel" aria-label="Picture quality">
     <option value="sharp">Sharp</option>
     <option value="balanced" selected>Balanced</option>
     <option value="fast">Fast</option>
-  </select>
-  <button id="micBtn" title="Talk (microphone)">🎙 Mic</button>
-  <button id="chatBtn" title="Chat">💬 Chat <i id="unread" class="badge" hidden></i></button>
+  </select></label>
+  <span class="div"></span>
+  <button id="micBtn" class="tb" title="Talk (microphone)" aria-label="Microphone"><i data-icon="mic-off"></i><span>Mic</span></button>
+  <button id="chatBtn" class="tb" title="Chat" aria-label="Chat"><i data-icon="message-square"></i><span>Chat</span><em id="unread" class="badge" hidden></em></button>
   <div class="keysmenu">
-    <button id="keysBtn" title="Keys that your own PC would catch">⌨ Keys</button>
+    <button id="keysBtn" class="tb" title="Keys your own PC would catch" aria-label="Special keys"><i data-icon="keyboard"></i><span>Keys</span></button>
     <div id="keys" class="menu" hidden>
       <button data-combo="MetaLeft">Windows key</button>
-      <button data-combo="AltLeft Tab">Alt+Tab</button>
+      <button data-combo="AltLeft Tab">Alt + Tab</button>
       <button data-combo="MetaLeft KeyD">Show desktop</button>
-      <button data-combo="MetaLeft KeyR">Run (Win+R)</button>
+      <button data-combo="MetaLeft KeyR">Run  (Win + R)</button>
+      <button data-combo="MetaLeft KeyE">File Explorer</button>
       <button data-combo="ControlLeft ShiftLeft Escape">Task Manager</button>
       <button data-combo="PrintScreen">Print Screen</button>
     </div>
   </div>
-  <button id="fsBtn" title="Full screen (F11)">⛶</button>
-  <button id="endBtn" class="danger">End</button>
+  <button id="fsBtn" class="tb icon-only" title="Full screen (F11)" aria-label="Full screen"><i data-icon="maximize"></i></button>
+  <button id="endBtn" class="danger end" title="End session"><i data-icon="power"></i><span>End</span></button>
 </div>
 
 <!-- chat -->
 <aside id="chat" class="chat" hidden>
-  <header><b>Chat</b><span class="muted" id="chatWith"></span><button id="chatClose" class="ghost" title="Hide">✕</button></header>
+  <header><span class="avatar sm" id="chatAv">?</span><div class="grow"><b>Chat</b><small id="chatWith" class="muted"></small></div>
+    <button id="chatClose" class="ghost icon-btn" title="Hide chat" aria-label="Hide chat"><i data-icon="x"></i></button></header>
   <ol id="msgs"></ol>
-  <form id="chatForm"><input id="chatIn" placeholder="Type a message…" maxlength="2000" autocomplete="off"><button class="primary">Send</button></form>
+  <form id="chatForm"><input id="chatIn" placeholder="Message…" maxlength="2000" autocomplete="off"><button class="primary icon-btn" aria-label="Send"><i data-icon="send"></i></button></form>
 </aside>
 <div id="toast" class="toast" hidden></div>
 
+<script src="icons.js"></script>
 <script src="rtc.js"></script>
 <script src="viewer.js"></script>
 </body>
