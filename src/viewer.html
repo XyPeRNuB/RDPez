@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self'; script-src 'self'">
+<title>RDPez</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+<div id="viewport"><video id="video" autoplay playsinline muted></video></div>
+<audio id="peerAudio" autoplay></audio>
+
+<!-- before the picture arrives -->
+<div id="overlay" class="overlay">
+  <div class="card">
+    <div class="pulse" id="pulse"><img src="assets/logo.svg" alt="" width="52" height="52"></div>
+    <h2 id="title">Connecting…</h2>
+    <p id="text" class="muted"></p>
+    <form id="pwForm" hidden>
+      <input id="pw" type="password" placeholder="Their RDPez password" autocomplete="off">
+      <button class="primary" type="submit">Use password</button>
+    </form>
+    <p id="pwMsg" class="msg"></p>
+    <div class="row">
+      <button id="askBtn" class="ghost" hidden>Ask them instead</button>
+      <button id="cancelBtn" class="ghost">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- toolbar -->
+<div id="bar" class="bar" hidden>
+  <span class="who"><i class="dot ok"></i><b id="who"></b><i id="ctlChip" class="chip">Control</i></span>
+  <select id="screenSel" title="Screen"></select>
+  <select id="qualSel" title="Picture quality">
+    <option value="sharp">Sharp</option>
+    <option value="balanced" selected>Balanced</option>
+    <option value="fast">Fast</option>
+  </select>
+  <button id="micBtn" title="Talk (microphone)">🎙 Mic</button>
+  <button id="chatBtn" title="Chat">💬 Chat <i id="unread" class="badge" hidden></i></button>
+  <div class="keysmenu">
+    <button id="keysBtn" title="Keys that your own PC would catch">⌨ Keys</button>
+    <div id="keys" class="menu" hidden>
+      <button data-combo="MetaLeft">Windows key</button>
+      <button data-combo="AltLeft Tab">Alt+Tab</button>
+      <button data-combo="MetaLeft KeyD">Show desktop</button>
+      <button data-combo="MetaLeft KeyR">Run (Win+R)</button>
+      <button data-combo="ControlLeft ShiftLeft Escape">Task Manager</button>
+      <button data-combo="PrintScreen">Print Screen</button>
+    </div>
+  </div>
+  <button id="fsBtn" title="Full screen (F11)">⛶</button>
+  <button id="endBtn" class="danger">End</button>
+</div>
+
+<!-- chat -->
+<aside id="chat" class="chat" hidden>
+  <header><b>Chat</b><span class="muted" id="chatWith"></span><button id="chatClose" class="ghost" title="Hide">✕</button></header>
+  <ol id="msgs"></ol>
+  <form id="chatForm"><input id="chatIn" placeholder="Type a message…" maxlength="2000" autocomplete="off"><button class="primary">Send</button></form>
+</aside>
+<div id="toast" class="toast" hidden></div>
+
+<script src="rtc.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

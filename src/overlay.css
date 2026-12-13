@@ -1,0 +1,31 @@
+body.clear { background: transparent; overflow: hidden; }
+.bar { height: 46px; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; border-radius: 14px;
+  background: linear-gradient(90deg, #3a0d17f2, #0b1020f2 40%); border: 1px solid #ff5d6c88; color: #fff; }
+.bar .what { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar .time { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 12px; }
+.bar button { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+
+.chatbox { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
+  background: #0b1020f2; border: 1px solid var(--line); }
+.chatbox header { display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 12px; border-bottom: 1px solid var(--line); }
+.chatbox header span { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chatbox header button { padding: 2px 10px; font-size: 16px; }
+#msgs { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 6px; user-select: text; }
+#msgs li { max-width: 85%; padding: 7px 10px; border-radius: 12px 12px 12px 4px; background: var(--bg2); border: 1px solid var(--line); word-wrap: break-word; white-space: pre-wrap; }
+#msgs li.me { align-self: flex-end; border-radius: 12px 12px 4px 12px; background: color-mix(in srgb, var(--accent) 22%, var(--bg2)); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+#msgs li small { display: block; font-size: 11px; color: var(--muted); }
+#msgs li.sys { align-self: center; background: none; border: 0; color: var(--muted); font-size: 12px; text-align: center; }
+#form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
+#form input { flex: 1; min-width: 0; }
+.mini { position: absolute; inset: 0; border-radius: 14px; background: #0b1020f2; font-weight: 600; }
+.badge { display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: var(--danger); }
+
+body.ask { padding: 20px 22px; background: radial-gradient(500px 300px at 0% 0%, #1b2a55, transparent 70%), var(--bg); }
+.ask .top { display: flex; gap: 14px; align-items: center; }
+.ask h1 { margin: 0; font-size: 18px; }
+.ask h1 span { color: var(--accent); }
+.ask p { margin: 2px 0 0; }
+.small { font-size: 12px; }
+.center { text-align: center; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 8px; margin: 18px 0 10px; }
+.buttons button { padding: 12px 8px; }

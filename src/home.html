@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; media-src 'self' blob: mediastream:; style-src 'self'; script-src 'self'">
+<title>RDPez</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header>
+  <img src="assets/logo.svg" alt="" width="34" height="34">
+  <h1>RDP<span>ez</span></h1>
+  <div class="net" id="net" title="Public relays used only to find each other"><i class="dot" id="netDot"></i><span id="netText">Starting…</span></div>
+</header>
+
+<main>
+  <section class="card me">
+    <h2>This computer</h2>
+    <p class="lead">Give this code to the person who will help you.</p>
+    <div class="code" id="myCode">— — —</div>
+    <div class="row">
+      <button id="copyBtn" class="primary">Copy code</button>
+      <button id="newCodeBtn" class="ghost" title="Old code stops working">New code</button>
+    </div>
+
+    <div id="activeWrap" hidden>
+      <h3><i class="dot live"></i> Connected to this computer</h3>
+      <ul id="active" class="list"></ul>
+    </div>
+
+    <details id="settings">
+      <summary>Who can connect</summary>
+      <div class="opts">
+        <label class="radio"><input type="radio" name="access" value="ask"><span><b>Ask me every time</b><small>Someone has to click Allow on this PC.</small></span></label>
+        <label class="radio"><input type="radio" name="access" value="both"><span><b>Password, or ask me</b><small>With the password they get straight in, otherwise you are asked.</small></span></label>
+        <label class="radio"><input type="radio" name="access" value="password"><span><b>Password only</b><small>For your own PC when nobody is at it.</small></span></label>
+      </div>
+      <form id="pwForm" class="pw">
+        <input id="pw" type="password" placeholder="Set a password (8+ characters)" autocomplete="new-password">
+        <button type="submit">Save</button>
+        <button type="button" id="pwClear" class="ghost" hidden>Remove</button>
+      </form>
+      <p id="pwMsg" class="msg"></p>
+      <label class="check"><input type="checkbox" id="allowControl"> Let them use my mouse and keyboard</label>
+      <label class="check"><input type="checkbox" id="autostart"> Start RDPez with Windows</label>
+      <label class="field">My name <small>shown to the other person</small><input id="myName" maxlength="40"></label>
+    </details>
+  </section>
+
+  <section class="card remote">
+    <h2>Remote control</h2>
+    <p class="lead">Type the other person's code to see and control their computer.</p>
+    <form id="connectForm">
+      <input id="theirCode" class="codein" placeholder="K7M-4QX-29P" maxlength="11" autocomplete="off" spellcheck="false">
+      <button class="primary big" type="submit">Connect</button>
+    </form>
+    <p id="connectMsg" class="msg"></p>
+    <div id="recentWrap" hidden>
+      <h3>Recent</h3>
+      <ul id="recent" class="list"></ul>
+    </div>
+    <p class="note">Screen, voice, chat and control go straight between the two computers, encrypted.
+      Public relays only help the two apps find each other.</p>
+  </section>
+</main>
+<footer class="muted" id="foot"></footer>
+
+<div id="audioSink" hidden></div>
+<script src="rtc.js"></script>
+<script src="home.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>

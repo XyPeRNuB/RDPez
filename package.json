@@ -1,0 +1,54 @@
+{
+  "name": "rdpez",
+  "productName": "RDPez",
+  "version": "0.1.0",
+  "description": "Peer-to-peer remote desktop: share a code, the other person sees and controls your PC. No server.",
+  "main": "src/main.js",
+  "license": "MIT",
+  "author": "XyPeRNuB",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/unit.test.js",
+    "dist": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "@noble/curves": "1.6.0",
+    "koffi": "2.11.0",
+    "ws": "8.18.0"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "app.rdpez",
+    "productName": "RDPez",
+    "copyright": "MIT License",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!node_modules/koffi/src/**",
+      "!node_modules/koffi/doc/**",
+      "!node_modules/koffi/build/koffi/!(win32_x64|win32_ia32|win32_arm64)/**"
+    ],
+    "asarUnpack": ["node_modules/koffi/**"],
+    "win": {
+      "icon": "src/assets/icon.png",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "artifactName": "RDPez-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "RDPez-Setup-${version}.${ext}"
+    },
+    "portable": { "artifactName": "RDPez-Portable-${version}.${ext}" },
+    "linux": { "target": ["dir"], "icon": "src/assets/icon.png" }
+  }
+}

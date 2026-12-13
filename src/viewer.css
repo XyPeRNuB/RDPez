@@ -1,0 +1,46 @@
+body { background: #000; overflow: hidden; }
+#viewport { position: fixed; inset: 0; }
+#video { width: 100%; height: 100%; object-fit: contain; display: block; outline: none; }
+
+.overlay { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px;
+  background: radial-gradient(900px 500px at 10% -10%, #1b2a55 0%, transparent 60%), radial-gradient(800px 500px at 110% 110%, #0f3b33 0%, transparent 55%), var(--bg); z-index: 10; }
+.overlay .card { width: 100%; max-width: 400px; text-align: center; display: grid; gap: 12px; justify-items: center;
+  background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px 24px; }
+.overlay h2 { margin: 6px 0 0; font-size: 20px; }
+.overlay p { margin: 0; }
+#pwForm { display: grid; gap: 8px; width: 100%; }
+.row { display: flex; gap: 8px; }
+.msg { color: var(--danger); min-height: 1.2em; font-size: 13px; }
+.pulse { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--bg2); position: relative; }
+.pulse.on::before, .pulse.on::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent); animation: ring 1.8s ease-out infinite; }
+.pulse.on::after { animation-delay: .9s; }
+@keyframes ring { from { transform: scale(.8); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
+
+.bar { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; align-items: center; padding: 6px; z-index: 5;
+  background: #0b1020e8; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px #0009; backdrop-filter: blur(10px);
+  transition: transform .25s, opacity .25s; max-width: calc(100% - 16px); }
+.bar.away { transform: translate(-50%, calc(-100% + 4px)); opacity: .35; }
+.bar button, .bar select { padding: 6px 10px; font-size: 13px; border-radius: 9px; }
+.who { display: flex; align-items: center; gap: 8px; padding: 0 8px; white-space: nowrap; }
+.who b { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.chip { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--accent-ink); }
+.chip.off { background: var(--warn); }
+.badge { display: inline-block; min-width: 8px; height: 8px; border-radius: 99px; background: var(--danger); margin-left: 2px; vertical-align: 1px; }
+.keysmenu { position: relative; }
+.menu { position: absolute; top: calc(100% + 6px); left: 0; display: grid; gap: 4px; padding: 6px; min-width: 180px;
+  background: #0b1020f2; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px #0009; }
+.menu button { text-align: left; }
+
+.chat { position: fixed; right: 12px; bottom: 12px; width: 320px; height: min(440px, calc(100% - 90px)); display: flex; flex-direction: column; z-index: 6;
+  background: #0b1020f0; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px #000a; backdrop-filter: blur(10px); }
+.chat header { display: flex; gap: 8px; align-items: center; padding: 10px 8px 10px 14px; border-bottom: 1px solid var(--line); }
+.chat header span { flex: 1; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat header button { padding: 4px 8px; }
+#msgs { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; user-select: text; }
+#msgs li { max-width: 85%; padding: 8px 11px; border-radius: 14px 14px 14px 4px; background: var(--bg2); border: 1px solid var(--line); word-wrap: break-word; white-space: pre-wrap; }
+#msgs li.me { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: color-mix(in srgb, var(--accent) 22%, var(--bg2)); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+#msgs li small { display: block; font-size: 11px; color: var(--muted); }
+#msgs li.sys { align-self: center; background: none; border: 0; color: var(--muted); font-size: 12px; }
+#chatForm { display: flex; gap: 6px; padding: 10px; border-top: 1px solid var(--line); }
+#chatForm input { flex: 1; min-width: 0; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 16px; border-radius: 12px; background: #0b1020ee; border: 1px solid var(--line); z-index: 7; }

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+<title>RDPez – someone wants to connect</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body class="ask">
+<div class="top"><img src="assets/logo.svg" alt="" width="40" height="40">
+  <div><h1><span id="name">Someone</span> wants to connect</h1><p class="muted" id="detail">They will see your screen.</p></div></div>
+<p class="muted small" id="ip"></p>
+<div class="buttons">
+  <button id="deny">Deny</button>
+  <button id="view">View only</button>
+  <button id="allow" class="primary">Allow control</button>
+</div>
+<p class="muted small center">Closes as "Deny" in <b id="left">30</b> s</p>
+<script src="ask.js"></script>
+</body>
+</html>
