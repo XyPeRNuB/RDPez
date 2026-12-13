@@ -10,6 +10,7 @@
     const names = list.map((s) => s.name).join(', ');
     const anyCtl = list.some((s) => s.control);
     $('what').textContent = `${names} ${anyCtl ? (list.length > 1 ? 'are' : 'is') + ' controlling this PC' : (list.length > 1 ? 'are' : 'is') + ' watching your screen'}`;
+    $('panicHint').hidden = !st.panic; $('panicHint').textContent = st.panic;
     $('av').textContent = (list[0].name || '?')[0].toUpperCase();
     $('ctlBtn').querySelector('span').textContent = anyCtl ? 'Control on' : 'View only';
     icon($('ctlBtn').querySelector('i'), anyCtl ? 'mouse-pointer-2' : 'eye');

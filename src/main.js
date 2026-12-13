@@ -7,7 +7,7 @@
 // The two apps find each other through public Nostr relays (rendezvous.js, encrypted);
 // after that everything goes directly between the two computers over WebRTC.
 
-const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, nativeTheme, screen, desktopCapturer, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, Tray, Menu, nativeImage, nativeTheme, screen, desktopCapturer, clipboard, globalShortcut } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -26,7 +26,7 @@ const ICON = path.join(ASSETS, 'icon.png');
 // ---------------- settings ----------------
 const CFG_FILE = () => path.join(app.getPath('userData'), 'config.json');
 const DEFAULTS = { code: '', name: os.userInfo().username || os.hostname(), access: 'both', password: null,
-  allowControl: true, autostart: false, recent: [] };
+  allowControl: true, autostart: false, recent: [], panicOn: true, panicKey: 'Control+F12' };
 let cfg = { ...DEFAULTS };
 function loadCfg() {
   try { cfg = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(CFG_FILE(), 'utf8')) }; } catch { /* first run */ }
@@ -129,7 +129,7 @@ function updateTray() {
 // The bar: top centre, always on top, cannot be closed while anyone is connected.
 function showBar() {
   if (alive(barWin)) return;
-  const wa = screen.getPrimaryDisplay().workArea, W = 700, H = 50;
+  const wa = screen.getPrimaryDisplay().workArea, W = 780, H = 50;
   barWin = new BrowserWindow({ width: W, height: H, x: Math.round(wa.x + (wa.width - W) / 2), y: wa.y + 8,
     frame: false, resizable: false, minimizable: false, maximizable: false, closable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: true, show: false, transparent: true, hasShadow: false,
@@ -165,10 +165,32 @@ function activeList() {
   return [...sessions.values()].filter((s) => s.state === 'ok')
     .map((s) => ({ sid: s.sid, name: s.name || 'Someone', ip: s.ip, control: s.control, since: s.since, mic: s.mic }));
 }
+// ---------------- emergency end key ----------------
+// Registered with Windows only while someone is connected. The person at this PC presses it on
+// their own keyboard, which works even while the other person is moving the mouse and typing.
+const MODS = ['Control', 'Alt', 'Shift', 'Super'];
+const KEY_RE = /^([A-Z0-9]|F([1-9]|1[0-9]|2[0-4])|Escape|End|Home|Insert|Delete|PageUp|PageDown|Up|Down|Left|Right|Space|Tab|Backspace|Return|Pause|PrintScreen|Scrolllock|num[0-9]|numadd|numsub|nummult|numdiv|numdec|[`\-=\[\]\\;',./])$/;
+function validPanic(acc) {
+  if (typeof acc !== 'string' || acc.length > 60) return false;
+  const parts = acc.split('+');
+  const key = parts.pop();
+  return parts.length >= 1 && parts.every((m) => MODS.includes(m)) && new Set(parts).size === parts.length && KEY_RE.test(key);
+}
+const panicLabel = (acc) => acc.split('+').map((p) => ({ Control: 'Ctrl', Super: 'Win', Return: 'Enter', Escape: 'Esc' }[p] || p)).join(' + ');
+let panicRegistered = '';
+function syncPanic(active) {
+  const want = active && cfg.panicOn && validPanic(cfg.panicKey) ? cfg.panicKey : '';
+  if (want === panicRegistered) return;
+  if (panicRegistered) { globalShortcut.unregister(panicRegistered); panicRegistered = ''; }
+  if (want && globalShortcut.register(want, () => { console.log('emergency end key pressed'); kickAll(); })) panicRegistered = want;
+  else if (want) console.warn('could not register the emergency end key', want);
+}
+
 function pushState() {
   const list = activeList();
-  const st = { sessions: list, mic: micOn, allowControl: cfg.allowControl };
-  sendTo(barWin, 'state', st); sendTo(chatWin, 'state', st); sendTo(mainWin, 'sessions', list);
+  syncPanic(list.length > 0);
+  const st = { sessions: list, mic: micOn, allowControl: cfg.allowControl, panic: cfg.panicOn ? panicLabel(cfg.panicKey) : '' };
+  sendTo(barWin, 'state', st); sendTo(chatWin, 'state', st); sendTo(mainWin, 'sessions', list); sendTo(mainWin, 'state', publicState());
   updateTray();
   if (list.length) { showBar(); showChat(); } else {
     closeOverlays();
@@ -342,6 +364,7 @@ const viewerOf = (e) => [...viewers.values()].find((v) => from(v.win, e));
 function publicState() {
   return { code: showCode(cfg.code), name: cfg.name, access: cfg.access, hasPassword: !!cfg.password,
     allowControl: cfg.allowControl, autostart: cfg.autostart, recent: (cfg.recent || []).map(showCode),
+    panicOn: cfg.panicOn, panicKey: cfg.panicKey, panicLabel: panicLabel(cfg.panicKey), connected: activeList().length > 0,
     version: app.getVersion(), input: backendName, relays: rz.online(), relayTotal: rz.relays.length };
 }
 
@@ -361,6 +384,16 @@ ipcMain.handle('settings', (e, ch) => {
   if ('allowControl' in ch) {
     cfg.allowControl = !!ch.allowControl;
     if (!cfg.allowControl) for (const sid of sessions.keys()) setControl(sid, false);
+  }
+  if ('panicKey' in ch || 'panicOn' in ch) {
+    if (activeList().length) return { error: 'You can\'t change the emergency key while someone is connected.', state: publicState() };
+    if ('panicOn' in ch) cfg.panicOn = !!ch.panicOn;
+    if ('panicKey' in ch) {
+      if (!validPanic(ch.panicKey)) return { error: 'Use Ctrl, Alt, Shift or Win together with one other key.', state: publicState() };
+      if (!globalShortcut.register(ch.panicKey, () => {})) return { error: 'Another app already uses that combination. Pick another.', state: publicState() };
+      globalShortcut.unregister(ch.panicKey);
+      cfg.panicKey = ch.panicKey;
+    }
   }
   if ('autostart' in ch) {
     cfg.autostart = !!ch.autostart;
@@ -466,6 +499,7 @@ ipcMain.on('viewer-fullscreen', (e, on) => { const v = viewerOf(e); if (v) v.win
 
 // ---------------- start ----------------
 app.on('second-instance', showMain);
+app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('before-quit', () => { quitting = true; for (const s of sessions.values()) s.input.releaseAll(); rz.stop(); });
 app.on('window-all-closed', (e) => { if (!quitting) e.preventDefault(); });
 

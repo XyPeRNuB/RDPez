@@ -92,6 +92,11 @@ def main():
             step(f'A shows its code {shown}: {homeA.text_content("#netText")}')
             homeA.screenshot(path=f'{SHOTS}/home.png')
             homeA.click('.nav[data-page=security]'); homeA.wait_for_timeout(400)
+            homeA.click('#panicChange')
+            homeA.keyboard.press('Control+F11')
+            until(homeA, "document.getElementById('panicMsg').textContent.startsWith('Saved')")
+            assert homeA.text_content('#panicKeys') == 'Ctrl+F11', homeA.text_content('#panicKeys')
+            step('emergency key set to Ctrl + F11 by pressing it')
             homeA.screenshot(path=f'{SHOTS}/security.png')
             homeA.click('.nav[data-page=home]')
 
@@ -195,10 +200,18 @@ def main():
             viewer.wait_for_selector('#bar:not([hidden])', timeout=20000)
             assert viewer.text_content('#ctlChip') == 'View only'
             step('Allow prompt -> View only works')
-            viewer.click('#endBtn')
+            bar = page(A, 'bar.html')
+            until(bar, "document.getElementById('panicHint').textContent === 'Ctrl + F11'")
+            until(homeA, "document.getElementById('panicCard').classList.contains('locked')")
+            r = homeA.evaluate("() => rdpez.invoke('settings', { panicOn: false })")
+            assert r.get('error'), r
+            step('emergency key shown on the bar, and locked while connected')
+            subprocess.run(['xdotool', 'key', 'ctrl+F11'], env=dict(os.environ, DISPLAY=disp), check=True)
+            until(viewer, "document.getElementById('title').textContent === 'Session ended'", 10000)
             gone(A, 'bar.html')
+            step('pressing Ctrl + F11 on A ended the session at once')
+            viewer.click('#cancelBtn')
             gone(B, 'viewer.html')
-            step('viewer ended it; A bar closed')
 
             # --- Deny ---
             homeB.click('#recent button:has-text("Connect")')

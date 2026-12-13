@@ -27,6 +27,8 @@ Share a code, the other person sees your screen, takes control, chats and talks 
 - Wrong passwords lock the PC for 1 minute after 5 tries, doubling each time
 - Someone who is denied three times gets no more prompts for 10 minutes
 - The helped PC can switch to view-only or end the session at any moment
+- **Emergency end key**: choose two keys (e.g. Ctrl + F12) in *Security*. Pressing them on the helped PC ends every session at once,
+  even while the other person holds the mouse. It is only active during a session, shown on the red bar, and locked while someone is connected
 - Tray icon and optional start with Windows
 
 ## Privacy: what goes where

@@ -100,6 +100,19 @@
         <p id="pwMsg" class="msg"></p>
       </div>
 
+      <div class="card setting panic" id="panicCard">
+        <div class="set-row">
+          <div class="set-ico danger"><i data-icon="power"></i></div>
+          <div class="grow"><b>Emergency end</b><small>Press these two keys on this PC to end a session at once, even while they hold the mouse.</small></div>
+          <span class="switch"><input type="checkbox" id="panicOn" aria-label="Emergency end on"><span></span></span>
+        </div>
+        <div class="keyrow">
+          <div class="keys" id="panicKeys" aria-live="polite"></div>
+          <button type="button" id="panicChange">Change</button>
+        </div>
+        <p id="panicMsg" class="msg"></p>
+      </div>
+
       <div class="card setting list">
         <label class="set-row">
           <div class="set-ico"><i data-icon="mouse-pointer-2"></i></div>

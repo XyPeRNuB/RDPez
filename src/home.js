@@ -29,6 +29,7 @@
     for (const r of document.querySelectorAll('input[name=access]')) r.checked = r.value === s.access;
     $('accessText').textContent = ACCESS[s.access] + (s.access !== 'ask' && !s.hasPassword ? ' (no password set yet)' : '');
     $('allowControl').checked = s.allowControl;
+    renderPanic(s);
     $('autostart').checked = s.autostart;
     if (document.activeElement !== $('myName')) $('myName').value = s.name;
     $('pwState').textContent = s.hasPassword ? 'Set. Type a new one to change it.' : 'Not set';
@@ -59,6 +60,68 @@
     if (r.state) render(r.state);
     return r;
   }
+
+  // ---- emergency end key ----
+  const MODKEY = { ControlLeft: 'Control', ControlRight: 'Control', AltLeft: 'Alt', AltRight: 'Alt', ShiftLeft: 'Shift', ShiftRight: 'Shift', MetaLeft: 'Super', MetaRight: 'Super' };
+  const NAMED = { Escape: 'Escape', End: 'End', Home: 'Home', Insert: 'Insert', Delete: 'Delete', PageUp: 'PageUp', PageDown: 'PageDown',
+    ArrowUp: 'Up', ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', Space: 'Space', Tab: 'Tab', Backspace: 'Backspace',
+    Enter: 'Return', Pause: 'Pause', PrintScreen: 'PrintScreen', ScrollLock: 'Scrolllock', Backquote: '`', Minus: '-', Equal: '=',
+    BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/',
+    NumpadAdd: 'numadd', NumpadSubtract: 'numsub', NumpadMultiply: 'nummult', NumpadDivide: 'numdiv', NumpadDecimal: 'numdec' };
+  function accKey(code) {
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+    if (/^Digit\d$/.test(code)) return code.slice(5);
+    if (/^F([1-9]|1\d|2[0-4])$/.test(code)) return code;
+    if (/^Numpad\d$/.test(code)) return 'num' + code.slice(6);
+    return NAMED[code] || null;
+  }
+  const LABEL = { Control: 'Ctrl', Super: 'Win', Return: 'Enter', Escape: 'Esc' };
+  function showKeys(parts, extra) {
+    const el = $('panicKeys'); el.textContent = '';
+    parts.forEach((p, i) => {
+      if (i) { const s = document.createElement('span'); s.className = 'plus'; s.textContent = '+'; el.append(s); }
+      const k = document.createElement('kbd'); k.textContent = LABEL[p] || p; el.append(k);
+    });
+    if (extra) { const h = document.createElement('span'); h.className = 'hint'; h.textContent = extra; el.append(h); }
+  }
+  let recording = false;
+  function renderPanic(s) {
+    $('panicOn').checked = s.panicOn;
+    $('panicCard').classList.toggle('off', !s.panicOn);
+    $('panicCard').classList.toggle('locked', !!s.connected);
+    if (!recording) showKeys(s.panicKey.split('+'));
+    if (s.connected) { $('panicMsg').className = 'msg'; $('panicMsg').textContent = 'Locked while someone is connected, so they can\'t switch it off.'; }
+    else if ($('panicMsg').textContent.startsWith('Locked')) $('panicMsg').textContent = '';
+  }
+  function stopRec() { recording = false; $('panicKeys').classList.remove('rec'); $('panicChange').textContent = 'Change'; if (st) renderPanic(st); }
+  $('panicChange').onclick = () => {
+    if (recording) return stopRec();
+    recording = true; $('panicMsg').textContent = '';
+    $('panicKeys').classList.add('rec'); $('panicChange').textContent = 'Cancel';
+    showKeys([], 'Press Ctrl, Alt, Shift or Win plus one more key…');
+  };
+  $('panicOn').onchange = async (e) => { const r = await save({ panicOn: e.target.checked }); if (r.error) { $('panicMsg').className = 'msg'; $('panicMsg').textContent = r.error; } };
+  window.addEventListener('keydown', async (e) => {
+    if (!recording) return;
+    e.preventDefault(); e.stopPropagation();
+    const mods = [];
+    if (e.ctrlKey) mods.push('Control');
+    if (e.altKey) mods.push('Alt');
+    if (e.shiftKey) mods.push('Shift');
+    if (e.metaKey) mods.push('Super');
+    if (MODKEY[e.code]) { showKeys(mods, '+ …'); return; }
+    if (e.code === 'Escape' && !mods.length) return stopRec();
+    const key = accKey(e.code);
+    if (!key) { showKeys(mods, 'That key can\'t be used. Try another.'); return; }
+    if (!mods.length) { showKeys([key], 'Hold Ctrl, Alt, Shift or Win with it.'); return; }
+    const acc = [...mods, key].join('+');
+    recording = false;
+    const r = await save({ panicKey: acc });
+    $('panicKeys').classList.remove('rec'); $('panicChange').textContent = 'Change';
+    $('panicMsg').className = 'msg' + (r.error ? '' : ' good');
+    $('panicMsg').textContent = r.error || 'Saved. Press it during a session to end it right away.';
+    if (r.state) renderPanic(r.state);
+  }, true);
 
   rdpez.invoke('state').then(render);
   rdpez.on('state', render);
