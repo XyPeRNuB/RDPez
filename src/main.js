@@ -17,6 +17,11 @@ const { Rendezvous, newCode, cleanCode, showCode } = require('./rendezvous');
 
 if (process.env.RDPEZ_CONFIG_DIR) app.setPath('userData', path.resolve(process.env.RDPEZ_CONFIG_DIR));
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
+// Chromium normally hides local addresses behind mDNS names, which makes it open a listener on
+// UDP 5353; that listener is what triggers the Windows Firewall "Allow access?" popup. RDPez only
+// connects to someone you have allowed, so use plain addresses and skip the listener (and the
+// Cast/DIAL discovery that also listens on the network).
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns,MediaRouter,DialMediaRouteProvider,GlobalMediaControlsCastStartStop');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); return; }
 

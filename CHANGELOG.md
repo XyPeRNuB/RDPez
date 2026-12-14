@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- No Windows Firewall popup when connecting: RDPez no longer opens a network discovery listener (mDNS, UDP 5353).
+
 ## 1.0.0
 
 First release.
