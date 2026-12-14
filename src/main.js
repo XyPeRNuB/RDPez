@@ -26,7 +26,7 @@ const ICON = path.join(ASSETS, 'icon.png');
 // ---------------- settings ----------------
 const CFG_FILE = () => path.join(app.getPath('userData'), 'config.json');
 const DEFAULTS = { name: os.userInfo().username || os.hostname(), allowControl: true, autostart: false,
-  panicOn: true, panicKey: 'Control+F12' };
+  panicOn: true, panicKey: 'Control+F12', micId: '', speakerId: '' };
 let cfg = { ...DEFAULTS };
 function loadCfg() {
   try { cfg = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(CFG_FILE(), 'utf8')) }; } catch { /* first run */ }
@@ -332,6 +332,7 @@ const viewerOf = (e) => [...viewers.values()].find((v) => from(v.win, e));
 
 function publicState() {
   return { code: showCode(myCode), name: cfg.name, allowControl: cfg.allowControl, autostart: cfg.autostart,
+    micId: cfg.micId, speakerId: cfg.speakerId,
     panicOn: cfg.panicOn, panicKey: cfg.panicKey, panicLabel: panicLabel(cfg.panicKey), connected: activeList().length > 0,
     version: app.getVersion(), input: backendName, relays: rz.online(), relayTotal: rz.relays.length };
 }
@@ -341,6 +342,8 @@ ipcMain.handle('state', (e) => fromMain(e) ? publicState() : null);
 ipcMain.handle('settings', (e, ch) => {
   if (!fromMain(e) || !ch || typeof ch !== 'object') return { error: 'bad' };
   if ('name' in ch) cfg.name = String(ch.name || '').trim().slice(0, 40) || os.hostname();
+  if ('micId' in ch) cfg.micId = String(ch.micId || '').slice(0, 300);
+  if ('speakerId' in ch) cfg.speakerId = String(ch.speakerId || '').slice(0, 300);
   if ('allowControl' in ch) {
     cfg.allowControl = !!ch.allowControl;
     if (!cfg.allowControl) for (const sid of sessions.keys()) setControl(sid, false);
@@ -412,6 +415,7 @@ ipcMain.on('peer-mic', (e, sid, on) => {
   const s = sessions.get(sid);
   if (fromMain(e) && s) { s.mic = !!on; pushState(); }
 });
+ipcMain.on('levels', (e, lv) => { if (fromMain(e) && lv && typeof lv === 'object') sendTo(barWin, 'levels', lv); });
 ipcMain.on('mic-state', (e, on) => { if (fromMain(e)) { micOn = !!on; pushState(); } });
 
 // bar + chat popup
@@ -443,7 +447,7 @@ ipcMain.on('ask-answer', (e, answer) => {
 });
 
 // viewer windows
-ipcMain.handle('viewer-info', (e) => { const v = viewerOf(e); return v ? { code: showCode(v.code), name: cfg.name } : null; });
+ipcMain.handle('viewer-info', (e) => { const v = viewerOf(e); return v ? { code: showCode(v.code), name: cfg.name, micId: cfg.micId, speakerId: cfg.speakerId } : null; });
 ipcMain.on('viewer-signal', (e, data) => {
   const v = viewerOf(e);
   if (v && data && data.sdp) rz.send(v.code, { dir: 'v2h', t: 'answer', sid: v.sid, sdp: data.sdp });

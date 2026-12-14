@@ -106,6 +106,62 @@
     if (r.state) renderPanic(r.state);
   }, true);
 
+  // ---- voice: choose mic and speaker, live mic meter, test sound ----
+  let meter = null;
+  async function listDevices() {
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const fill = (sel, kind, chosen) => {
+      sel.textContent = '';
+      const d = document.createElement('option'); d.value = ''; d.textContent = 'Windows default'; sel.append(d);
+      for (const x of devs.filter((x) => x.kind === kind && x.deviceId !== 'default' && x.deviceId !== 'communications')) {
+        const o = document.createElement('option'); o.value = x.deviceId; o.textContent = x.label || (kind === 'audioinput' ? 'Microphone' : 'Speaker'); sel.append(o);
+      }
+      sel.value = [...sel.options].some((o) => o.value === chosen) ? chosen : '';
+    };
+    fill($('micSel'), 'audioinput', st ? st.micId : '');
+    fill($('spkSel'), 'audiooutput', st ? st.speakerId : '');
+  }
+  async function startMeter() {
+    stopMeter();
+    if (st && st.connected) { $('voiceMsg').className = 'msg muted'; $('voiceMsg').textContent = 'The test meter is off while someone is connected.'; return; }
+    try {
+      const stream = await openMic($('micSel').value);
+      const ctx = new AudioContext();
+      const an = ctx.createAnalyser(); an.fftSize = 512;
+      ctx.createMediaStreamSource(stream).connect(an);
+      const buf = new Float32Array(an.fftSize);
+      meter = { stream, ctx, timer: setInterval(() => {
+        an.getFloatTimeDomainData(buf);
+        let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v));
+        $('micMeter').style.width = Math.min(100, peak * 160) + '%';
+      }, 60) };
+      $('voiceMsg').textContent = '';
+      await listDevices();   // names appear once the mic is allowed
+    } catch (e) {
+      $('voiceMsg').className = 'msg';
+      $('voiceMsg').textContent = 'No microphone. In Windows Settings → Privacy → Microphone, turn on "Let desktop apps access your microphone".';
+    }
+  }
+  function stopMeter() {
+    if (!meter) return;
+    clearInterval(meter.timer); meter.stream.getTracks().forEach((t) => t.stop()); meter.ctx.close();
+    meter = null; $('micMeter').style.width = '0';
+  }
+  $('micSel').onchange = async () => { await save({ micId: $('micSel').value }); startMeter(); };
+  $('spkSel').onchange = () => save({ speakerId: $('spkSel').value });
+  $('testSound').onclick = async () => {
+    const ctx = new AudioContext();
+    if ($('spkSel').value && ctx.setSinkId) await ctx.setSinkId($('spkSel').value).catch(() => {});
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 660; g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.7);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.75);
+    o.onended = () => ctx.close();
+  };
+  navigator.mediaDevices.addEventListener('devicechange', listDevices);
+  for (const b of document.querySelectorAll('.nav')) b.addEventListener('click', () => { if (b.dataset.page === 'security') startMeter(); else stopMeter(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopMeter(); else if (!$('page-security').hidden) startMeter(); });
+
   rdpez.invoke('state').then(render);
   rdpez.on('state', render);
   rdpez.on('relays', (n) => relays(n));

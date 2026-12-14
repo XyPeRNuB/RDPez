@@ -32,3 +32,31 @@ window.QUALITY = {
   balanced: { maxBitrate: 5_000_000, maxFramerate: 30, scale: 1, hint: 'detail' },
   fast:     { maxBitrate: 1_500_000, maxFramerate: 24, scale: 1.5, hint: 'motion' },
 };
+
+// How much sound is flowing (for the speaking indicators, and for tests).
+window.audioFlow = async (pc) => {
+  const out = { inEnergy: 0, inPackets: 0, outPackets: 0, inLevel: 0, outLevel: 0 };
+  if (!pc) return out;
+  try {
+    (await pc.getStats()).forEach((r) => {
+      if (r.kind !== 'audio') return;
+      if (r.type === 'inbound-rtp') { out.inEnergy += r.totalAudioEnergy || 0; out.inPackets += r.packetsReceived || 0; out.inLevel = Math.max(out.inLevel, r.audioLevel || 0); }
+      if (r.type === 'outbound-rtp') out.outPackets += r.packetsSent || 0;
+      if (r.type === 'media-source') out.outLevel = Math.max(out.outLevel, r.audioLevel || 0);
+    });
+  } catch {}
+  return out;
+};
+
+// Microphone with the device chosen in Settings (falls back to the default one).
+window.openMic = async (deviceId) => {
+  const base = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { ...base, deviceId: { exact: deviceId } } : base, video: false });
+  } catch (e) {
+    if (!deviceId) throw e;
+    return navigator.mediaDevices.getUserMedia({ audio: base, video: false });   // chosen mic unplugged
+  }
+};
+// Send sound to the speaker chosen in Settings.
+window.useSpeaker = (el, sinkId) => { if (sinkId && el.setSinkId) el.setSinkId(sinkId).catch(() => {}); };

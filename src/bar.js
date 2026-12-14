@@ -33,4 +33,9 @@
   $('micBtn').onclick = () => rdpez.send('bar-mic', !st.mic);
   $('ctlBtn').onclick = () => { const on = !st.sessions.some((s) => s.control); for (const s of st.sessions) rdpez.send('bar-control', s.sid, on); };
   $('what').ondblclick = () => rdpez.send('bar-open');
+  rdpez.on('levels', (lv) => {
+    const talking = Object.values(lv.peers || {}).some((v) => v > 0.02);
+    $('av').classList.toggle('talking', talking);
+    $('micBtn').style.setProperty('--lvl', st.mic ? Math.min(1, (lv.mine || 0) * 4).toFixed(2) : 0);
+  });
 })();

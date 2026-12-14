@@ -89,6 +89,14 @@ def main():
             until(homeA, "document.getElementById('panicMsg').textContent.startsWith('Saved')")
             assert homeA.text_content('#panicKeys') == 'Ctrl+F11', homeA.text_content('#panicKeys')
             step('emergency key set to Ctrl + F11 by pressing it')
+            until(homeA, "document.getElementById('micSel').options.length > 1", 10000)
+            w = 0
+            for _ in range(20):   # the fake test microphone beeps now and then
+                w = max(w, homeA.evaluate("() => parseFloat(document.getElementById('micMeter').style.width) || 0"))
+                homeA.wait_for_timeout(100)
+            assert w > 0, 'mic meter does not move'
+            n = homeA.evaluate("() => document.getElementById('micSel').options.length")
+            step(f'Settings lists {n} mic choices, meter at {w:.0f}%')
             homeA.screenshot(path=f'{SHOTS}/security.png')
             homeA.click('.nav[data-page=home]')
 
@@ -154,6 +162,12 @@ def main():
             rx = viewer.evaluate("""async () => { const v = document.getElementById('peerAudio');
                 return !!(v.srcObject && v.srcObject.getAudioTracks()[0] && v.srcObject.getAudioTracks()[0].readyState === 'live'); }""")
             assert rx, 'no audio from A'
+            time.sleep(2)
+            va = viewer.evaluate("() => rdpezTest.audio()")
+            ha = homeA.evaluate("() => rdpezTest.audio()")
+            assert va['inPackets'] > 50 and va['inEnergy'] > 0.01, f'no sound reaching B: {va}'
+            assert ha and ha[0]['inPackets'] > 50 and ha[0]['inEnergy'] > 0.01, f'no sound reaching A: {ha}'
+            step(f"sound flows both ways (B got {va['inPackets']} packets, A got {ha[0]['inPackets']})")
             step('both microphones on, audio flowing')
             time.sleep(1)
             viewer.screenshot(path=f'{SHOTS}/viewer.png')

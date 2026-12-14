@@ -31,7 +31,7 @@
     pc = new RTCPeerConnection(RTC_CONFIG);
     pc.ontrack = (e) => {
       if (e.track.kind === 'video') { $('video').srcObject = new MediaStream([e.track]); $('video').play().catch(() => {}); }
-      else { $('peerAudio').srcObject = new MediaStream([e.track]); $('peerAudio').play().catch(() => {}); }
+      else { $('peerAudio').srcObject = new MediaStream([e.track]); useSpeaker($('peerAudio'), info && info.speakerId); $('peerAudio').play().catch(() => {}); }
     };
     pc.ondatachannel = (e) => {
       dc = e.channel;
@@ -58,6 +58,7 @@
     setTimeout(() => { if (!connectedOnce && !ended) finish('Could not make a direct connection. One of the two networks blocks it (some mobile and office networks do). Try another network.'); }, 30000);
   });
 
+  window.rdpezTest = { audio: () => audioFlow(pc) };
   const send = (m) => { if (dc && dc.readyState === 'open') dc.send(JSON.stringify(m)); };
 
   const STEPS = ['find', 'link', 'ok'];
@@ -151,7 +152,7 @@
     if (micTrack) { micTrack.stop(); micTrack = null; await audioTx.sender.replaceTrack(null); }
     else {
       try {
-        const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+        const s = await openMic(info && info.micId);
         micTrack = s.getAudioTracks()[0];
         await audioTx.sender.replaceTrack(micTrack);
       } catch (e) { return toast('No microphone found.'); }
@@ -181,6 +182,15 @@
 
   let toastT;
   function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { $('toast').hidden = true; }, 2600); }
+
+  // voice levels: their avatar glows while their voice arrives, the mic button shows yours
+  setInterval(async () => {
+    if (!inSession) return;
+    const f = await audioFlow(pc);
+    $('whoAv').classList.toggle('talking', f.inLevel > 0.02);
+    $('micBtn').style.setProperty('--lvl', micTrack ? Math.min(1, f.outLevel * 4).toFixed(2) : 0);
+    if ($('peerAudio').paused && $('peerAudio').srcObject) $('peerAudio').play().catch(() => {});
+  }, 250);
 
   // toolbar slides up when the mouse is not near it
   let hideT;

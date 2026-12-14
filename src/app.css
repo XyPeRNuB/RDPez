@@ -89,3 +89,7 @@ button.icon-btn { padding: 0; width: 38px; height: 38px; border-radius: 11px; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .grow { flex: 1; min-width: 0; }
+/* voice: avatar glows while the other person's voice arrives; mic button fills with your level */
+.avatar { transition: box-shadow .15s; }
+.avatar.talking { box-shadow: 0 0 0 3px var(--mint), 0 0 18px var(--mint); }
+#micBtn { --lvl: 0; background-image: linear-gradient(90deg, color-mix(in srgb, var(--mint) 30%, transparent) calc(var(--lvl) * 100%), transparent 0); }

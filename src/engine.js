@@ -5,7 +5,12 @@
 (() => {
   const peers = new Map();   // sid -> peer
   let mic = null;            // this PC's microphone track (when the mic is on)
+  let voice = { micId: '', speakerId: '' };
+  const keepVoice = (st) => { if (st) { voice = { micId: st.micId, speakerId: st.speakerId }; for (const p of peers.values()) if (p.audioEl) useSpeaker(p.audioEl, voice.speakerId); } };
+  rdpez.invoke('state').then(keepVoice);
+  rdpez.on('state', keepVoice);
 
+  window.rdpezTest = { audio: async () => { const r = []; for (const p of peers.values()) r.push(await audioFlow(p.pc)); return r; } };
   const sendDc = (p, m) => { if (p.dc && p.dc.readyState === 'open') p.dc.send(JSON.stringify(m)); };
 
   rdpez.on('incoming', async (sid) => {
@@ -21,7 +26,9 @@
       if (e.track.kind !== 'audio') return;
       const a = document.createElement('audio');
       a.autoplay = true; a.srcObject = new MediaStream([e.track]);
+      useSpeaker(a, voice.speakerId);
       document.getElementById('audioSink').append(a);
+      a.play().catch(() => {});
       p.audioEl = a;
     };
     pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) close(sid); };
@@ -118,11 +125,22 @@
   rdpez.on('mic', async (on) => {
     if (on && !mic) {
       try {
-        const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+        const s = await openMic(voice.micId);
         mic = s.getAudioTracks()[0];
       } catch (e) { console.warn('no microphone', e.message); rdpez.send('mic-state', false); return; }
     } else if (!on && mic) { mic.stop(); mic = null; }
     for (const p of peers.values()) { p.audio.sender.replaceTrack(mic); if (p.ok) sendDc(p, { t: 'mic', on: !!mic }); }
     rdpez.send('mic-state', !!mic);
   });
+
+  // voice levels for the bar (the other person talking / this PC's mic)
+  setInterval(async () => {
+    const lv = { mine: 0, peers: {} };
+    for (const p of peers.values()) {
+      if (!p.ok) continue;
+      const f = await audioFlow(p.pc);
+      lv.peers[p.sid] = f.inLevel; lv.mine = Math.max(lv.mine, mic ? f.outLevel : 0);
+    }
+    if (Object.keys(lv.peers).length) rdpez.send('levels', lv);
+  }, 300);
 })();

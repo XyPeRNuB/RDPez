@@ -72,6 +72,22 @@
       <h1>Settings</h1>
       <p class="sub">Nobody gets in without you clicking Allow. Each code works for one session only.</p>
 
+      <div class="card setting voice">
+        <div class="set-row">
+          <div class="set-ico"><i data-icon="mic"></i></div>
+          <div class="grow"><b>Microphone</b><small>Speak: the bar should move.</small></div>
+          <select id="micSel" aria-label="Microphone"></select>
+        </div>
+        <div class="meter" aria-hidden="true"><span id="micMeter"></span></div>
+        <div class="set-row">
+          <div class="set-ico"><i data-icon="volume-2"></i></div>
+          <div class="grow"><b>Speaker</b><small>Where the other person's voice plays.</small></div>
+          <select id="spkSel" aria-label="Speaker"></select>
+          <button type="button" id="testSound">Play test sound</button>
+        </div>
+        <p id="voiceMsg" class="msg"></p>
+      </div>
+
       <div class="card setting panic" id="panicCard">
         <div class="set-row">
           <div class="set-ico danger"><i data-icon="power"></i></div>
