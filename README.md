@@ -1,8 +1,16 @@
-<p align="center"><img src="src/assets/icon.png" width="120" alt="RDPez"></p>
+<p align="center">
+<img src="docs/logo.png" width="128" height="128" alt="RDPez logo">
+</p>
 
 <h1 align="center">RDPez</h1>
 <p align="center">Remote desktop for Windows that goes straight from one PC to the other.<br>
-Share a code, the other person sees your screen, takes control, chats and talks to you. No account and no server.</p>
+Share a one-time code, click Allow, and the other person sees your screen, takes control, chats and talks to you.<br>
+No account and no server.</p>
+
+<p align="center"><a href="../../releases/latest"><b>Download for Windows</b></a></p>
+
+<p align="center"><img src="docs/screenshots/viewer.png" alt="Controlling another PC with RDPez" width="900"><br>
+<sub>The helper's window: the other PC's screen, with toolbar and chat</sub></p>
 
 ---
 
@@ -18,11 +26,28 @@ Share a code, the other person sees your screen, takes control, chats and talks 
    - a **chat box at the bottom right**. Because it's on that screen, both people see it.
 7. Either side can turn on the **microphone** to talk.
 
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/home.png" alt="Home"><br><b>Home</b> · your one-time code, and a box to paste someone else's</td>
+<td width="50%"><img src="docs/screenshots/ask.png" alt="Allow prompt"><br><b>Allow?</b> · nobody gets in until you click Allow or View only</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/desktop.png" alt="The helped PC during a session"><br><b>While connected</b> · the red LIVE bar and the chat box stay on screen</td>
+<td width="50%"><img src="docs/screenshots/settings.png" alt="Settings"><br><b>Settings</b> · microphone and speaker, emergency end key, control</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/connecting.png" alt="Connecting"><br><b>Connecting</b> · find, connect, then wait for Allow</td>
+<td width="50%"><img src="docs/screenshots/bar.png" alt="LIVE bar"><br><b>LIVE bar</b> · who is connected, mic, control on/off, emergency key, End</td>
+</tr>
+</table>
+
 ## Features
 
 - Screen streaming (choose a screen when there are several; *Sharp / Balanced / Fast* quality)
 - Mouse, wheel and keyboard control. Keys are sent by position, so different keyboard layouts on the two PCs still work
-- Text chat and two-way voice
+- Text chat and two-way voice, with mic and speaker choice, a level meter and a test sound in *Settings*
 - One-time codes: a new code every time RDPez starts and after every session, plus a *New code* button
 - Nobody gets in without a click on *Allow* (or *View only*) at the helped PC
 - Someone who is denied three times gets no more prompts for 10 minutes

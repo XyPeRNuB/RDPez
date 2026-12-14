@@ -1,7 +1,7 @@
 {
   "name": "rdpez",
   "productName": "RDPez",
-  "version": "0.2.1",
+  "version": "1.0.0",
   "description": "Peer-to-peer remote desktop: share a code, the other person sees and controls your PC. No server.",
   "main": "src/main.js",
   "license": "MIT",

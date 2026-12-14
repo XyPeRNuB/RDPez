@@ -61,7 +61,8 @@ h3 { font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .1em
 .live-banner .dot { margin-top: 6px; }
 .live-banner ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .live-banner li { display: flex; align-items: center; gap: 10px; }
-.live-banner li span { flex: 1; color: var(--muted); }
+.live-banner li span:not(.avatar) { flex: 1; color: var(--muted); }
+.live-banner .avatar { width: 28px; height: 28px; border-radius: 8px; font-size: 12px; }
 .live-banner li button { padding: 7px 12px; }
 
 
